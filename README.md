@@ -46,7 +46,7 @@ Pour essayer l'outil à la main avec des données fictives : `npm run demo`, pui
 
 - L'outil n'envoie rien sur internet. Les données sont enregistrées dans un fichier JSON choisi par l'utilisateur, avec une copie de secours dans le navigateur du poste.
 - Le fichier de données contient des informations professionnelles de l'établissement, dont des noms de tiers. Il ne doit jamais être ajouté à ce dépôt. Le fichier `.gitignore` écarte les noms de fichiers habituels, mais la vigilance reste nécessaire.
-- Il n'y a pas de mot de passe. Les droits des chargés d'opérations sont appliqués par l'interface. Toute personne qui a accès en écriture au dossier peut modifier le fichier de données. La protection réelle vient des droits du dossier réseau.
+- Chaque profil peut avoir un code d'accès, et le directeur opérationnel règle les droits des chargés et des stagiaires dans Paramètres. Codes et droits évitent les erreurs de manipulation, ils ne protègent pas les données : toute personne qui a accès en écriture au dossier peut modifier le fichier de données. La protection réelle vient des droits du dossier réseau.
 - La structure du fichier est décrite dans `docs/modele-de-donnees.md`.
 
 ## Contenu du dépôt

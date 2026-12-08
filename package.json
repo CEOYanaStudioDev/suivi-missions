@@ -1,6 +1,6 @@
 {
   "name": "suivi-missions",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "private": true,
   "description": "Outil de suivi des opérations, missions et tâches d'une équipe opérationnelle (EPFA Guyane). Un seul fichier HTML, sans installation sur les postes.",
   "type": "module",
