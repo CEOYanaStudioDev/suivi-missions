@@ -1,5 +1,7 @@
 /* ============ Événements ============ */
-const DO_ONLY = new Set(['newOp','editOp','delOp','newPerson','editPerson','togglePerson','delPerson','newMeeting','editMeeting','delMeeting','quickMeeting','exportGlobal','importJson','applyCharte','theme','loadLogo','officialLogo','delLogo','toggleBanner']);
+// Actions réservées au DO quels que soient les réglages. Les autres sont contrôlées une à une selon les autorisations.
+const DO_ONLY = new Set(['newPerson','editPerson','togglePerson','delPerson','resetCode','importJson','applyCharte','theme','loadLogo','officialLogo','delLogo','toggleBanner','resetPerms','delDoCode']);
+const REFUSED = 'Ton profil ne permet pas cette action';
 document.addEventListener('mousedown', e => { if(e.target.id === 'modal') closeModal(); });
 document.addEventListener('click', async e => {
   if(!e.target.closest('.search') && !e.target.closest('.newmenu')) closeDropdowns();
@@ -7,35 +9,36 @@ document.addEventListener('click', async e => {
   if(el.tagName === 'SELECT' || e.target.tagName === 'SELECT' || e.target.tagName === 'OPTION') return;
   const a = el.dataset.a, id = el.dataset.id;
   if(a !== 'toggleNew') closeDropdowns();
-  if(DO_ONLY.has(a) && !isDO()){ toast('Action réservée au Directeur opérationnel', true); return; }
+  if(DO_ONLY.has(a) && !isDO()){ toast('Action réservée au directeur opérationnel', true); return; }
+  const no = () => toast(REFUSED, true);
   if(el.closest('#gresults')){ $('#gsearch').value = ''; }
   switch(a){
     case 'nav': go({view: el.dataset.v}); break;
     case 'toggleNew': $('#newmenu').classList.toggle('hidden'); $('#gresults').classList.add('hidden'); break;
     case 'scrollTo': { const t = document.getElementById(el.dataset.t); if(t && t.offsetHeight){ t.scrollIntoView({behavior:'smooth', block:'start'}); } else toast('Rien à afficher dans cette rubrique'); break; }
-    case 'openFile': openDataFile(); break;
+    case 'openFile': if(!fsSupported && !isDO()) { no(); break; } openDataFile(); break;
     case 'newFile': newDataFile(); break;
     case 'reconnect': reconnect(); break;
     case 'exportJson': exportJson(); break;
     case 'importJson': importJson(); break;
     case 'closeModal': closeModal(); break;
-    case 'newOp': opForm(); break;
-    case 'quickMission': quickMission(); break;
+    case 'newOp': if(!canCreate('op')){ no(); break; } opForm(); break;
+    case 'quickMission': if(!canCreate('mission')){ no(); break; } quickMission(); break;
     case 'quickMeeting': quickMeeting(); break;
     case 'openOp': go({view:'op', id}); break;
-    case 'editOp': opForm(db.operations.find(o => o.id === id)); break;
-    case 'delOp': { const op = db.operations.find(o => o.id === id); if(op && confirm('Supprimer l’opération « ' + op.name + ' » et toutes ses missions ?')){ db.operations = db.operations.filter(o => o.id !== id); persist(); go({view:'ops'}); toast('Opération supprimée'); } break; }
-    case 'newMission': { const op = db.operations.find(o => o.id === el.dataset.op); itemForm('Mission', null, {list: op.missions, opName: op.name, defOwner: op.ownerId}); break; }
-    case 'newTask': { const op = db.operations.find(o => o.id === el.dataset.op); const m = op.missions.find(x => x.id === el.dataset.m); itemForm('Tâche', null, {list: m.tasks, opName: m.title, defOwner: m.ownerId || op.ownerId}); break; }
-    case 'newAdhoc': itemForm('Ponctuelle', null, {list: db.adhoc}); break;
-    case 'editItem': { const r = resolve(el.dataset.path); if(r.item) itemForm(r.kind, r.item, r); break; }
-    case 'delItem': { const r = resolve(el.dataset.path); if(r.item && !canDelete(r.item)){ toast('Tu ne peux supprimer que ce que tu as créé', true); break; } if(r.item && confirm('Supprimer « ' + r.item.title + ' » ?' + (r.kind === 'Mission' && r.item.tasks.length ? ' Ses ' + r.item.tasks.length + ' tâche(s) seront aussi supprimées.' : ''))){ r.list.splice(r.list.indexOf(r.item), 1); persist(); render(); toast('Élément supprimé'); } break; }
-    case 'toggleDone': { const r = resolve(el.dataset.path); if(r.item){ r.item.status = r.item.status === 'Terminé' ? 'À faire' : 'Terminé'; persist(); render(); toast(r.item.status === 'Terminé' ? 'Tâche terminée' : 'Tâche rouverte'); } break; }
+    case 'editOp': { const op = db.operations.find(o => o.id === id); if(!op) break; if(!canEdit('op', op)){ no(); break; } opForm(op); break; }
+    case 'delOp': { const op = db.operations.find(o => o.id === id); if(op && !canRemove('op', op)){ no(); break; } if(op && confirm('Supprimer l’opération « ' + op.name + ' » et toutes ses missions ?')){ db.operations = db.operations.filter(o => o.id !== id); persist(); go({view:'ops'}); toast('Opération supprimée'); } break; }
+    case 'newMission': { const op = db.operations.find(o => o.id === el.dataset.op); if(!op) break; if(!canCreate('mission', {op})){ no(); break; } itemForm('Mission', null, {list: op.missions, opName: op.name, defOwner: op.ownerId, op}); break; }
+    case 'newTask': { const op = db.operations.find(o => o.id === el.dataset.op); const m = op && op.missions.find(x => x.id === el.dataset.m); if(!m) break; if(!canCreate('task', {op, mission: m})){ no(); break; } itemForm('Tâche', null, {list: m.tasks, opName: m.title, defOwner: m.ownerId || op.ownerId, op, mission: m}); break; }
+    case 'newAdhoc': if(!canCreate('adhoc')){ no(); break; } itemForm('Ponctuelle', null, {list: db.adhoc}); break;
+    case 'editItem': { const r = resolve(el.dataset.path); if(!r.item) break; if(!canEditR(r)){ no(); break; } itemForm(r.kind, r.item, r); break; }
+    case 'delItem': { const r = resolve(el.dataset.path); if(r.item && !canRemoveR(r)){ no(); break; } if(r.item && confirm('Supprimer « ' + r.item.title + ' » ?' + (r.kind === 'Mission' && r.item.tasks.length ? ' Ses ' + r.item.tasks.length + ' tâche(s) seront aussi supprimées.' : ''))){ r.list.splice(r.list.indexOf(r.item), 1); persist(); render(); toast('Élément supprimé'); } break; }
+    case 'toggleDone': { const r = resolve(el.dataset.path); if(r.item && !canEditR(r)){ no(); break; } if(r.item){ r.item.status = r.item.status === 'Terminé' ? 'À faire' : 'Terminé'; persist(); render(); toast(r.item.status === 'Terminé' ? 'Tâche terminée' : 'Tâche rouverte'); } break; }
     case 'goItem': { const r = resolve(el.dataset.path); if(r.kind === 'Ponctuelle'){ ui.adhocOwner = ''; go({view:'adhoc'}); const t = document.getElementById('t-' + r.item.id); if(t){ t.scrollIntoView({block:'center'}); flash(t); } } else if(r.op){ ui.catFilter = ''; go({view:'op', id: r.op.id}); const target = document.getElementById((r.kind === 'Tâche' ? 't-' : 'm-') + r.item.id); if(target){ target.scrollIntoView({block:'center'}); flash(target); } } break; }
     case 'meetPerson': ui.meetPerson = id; render(); break;
-    case 'newMeeting': meetingForm(id); break;
-    case 'editMeeting': { const m = db.meetings.find(x => x.id === id); meetingForm(m.personId, m); break; }
-    case 'delMeeting': if(confirm('Supprimer ce compte rendu ?')){ db.meetings = db.meetings.filter(x => x.id !== id); persist(); render(); } break;
+    case 'newMeeting': if(!canWriteMeeting(id)){ no(); break; } meetingForm(id); break;
+    case 'editMeeting': { const m = db.meetings.find(x => x.id === id); if(!m) break; if(!canChangeMeeting(m)){ no(); break; } meetingForm(m.personId, m); break; }
+    case 'delMeeting': if(!canChangeMeeting(db.meetings.find(x => x.id === id))){ no(); break; } if(confirm('Supprimer ce compte rendu ?')){ db.meetings = db.meetings.filter(x => x.id !== id); persist(); render(); } break;
     case 'newPerson': personForm(); break;
     case 'editPerson': personForm(person(id)); break;
     case 'togglePerson': { const p = person(id); p.active = p.active === false; persist(); render(); toast(p.active ? 'Personne réactivée' : 'Personne archivée'); break; }
@@ -44,16 +47,21 @@ document.addEventListener('click', async e => {
       if(used){ alert(p.name + ' a des opérations, tâches ou comptes rendus. Archive plutôt la personne pour garder l’historique, ou réattribue d’abord ses éléments.'); break; }
       if(confirm('Supprimer ' + p.name + ' ?')){ db.people = db.people.filter(x => x.id !== id); persist(); render(); } break;
     }
-    case 'exportPerson': if(!isDO() && id !== currentUser()) break; exportPerson(id); break;
-    case 'exportGlobal': exportGlobal(); break;
+    case 'exportPerson': if(!canExportPerson(id)){ no(); break; } exportPerson(id); break;
+    case 'exportGlobal': if(!canExportGlobal()){ no(); break; } exportGlobal(); break;
     case 'print': window.print(); break;
     case 'catFilter': ui.catFilter = el.dataset.c; render(); break;
-    case 'scope': ui.scope = el.dataset.s; render(); break;
+    case 'scope': setScope(el.dataset.s); render(); break;
     case 'chooseUser': chooseUser(false); break;
+    case 'askCode': if(storedUser()) askCode(storedUser()); break;
+    case 'myCode': codeForm(); break;
+    case 'resetCode': { const p = person(id); if(p && p.code && confirm('Effacer le code d\u2019accès de ' + p.name + ' ? La personne en choisira un nouveau à sa prochaine connexion.')){ delete p.code; persist(); render(); toast('Code effacé'); } break; }
+    case 'delDoCode': if(codeOf(ME) && confirm('Supprimer le code du profil directeur opérationnel ? N\u2019importe qui sur un poste pourra alors choisir ce profil.')){ db.settings.doCode = null; rememberCode(ME); persist(); render(); toast('Code supprimé'); } break;
+    case 'resetPerms': if(confirm('Rétablir les autorisations par défaut pour les deux rôles ?')){ db.settings.permissions = defaultPermissions(); persist(); render(); toast('Autorisations par défaut rétablies'); } break;
     case 'prepMeet': if(!isDO() && id !== currentUser()) break; ui.meetPerson = id; go({view:'meet'}); break;
     case 'clearFilters': ui.opFilter = {owner:'', type:'', phase:'', q:'', sector:''}; render(); break;
-    case 'delJournal': { const r = resolve(`mission:${el.dataset.op}:${el.dataset.m}`); const je = r.item && r.item.journal.find(x => x.id === id); if(je && !canDelete(je)){ toast('Tu ne peux supprimer que ce que tu as noté', true); break; } if(r.item && confirm('Supprimer cette entrée du journal ?')){ r.item.journal = r.item.journal.filter(x => x.id !== id); ui.openJournals.add(r.item.id); persist(); render(); } break; }
-    case 'editJournal': { const r = resolve(`mission:${el.dataset.op}:${el.dataset.m}`); const en = r.item && r.item.journal.find(x => x.id === id); if(en){ const t = prompt('Modifier l’entrée du journal :', en.text); if(t !== null && t.trim()){ en.text = t.trim(); ui.openJournals.add(r.item.id); persist(); render(); } } break; }
+    case 'delJournal': { const r = resolve(`mission:${el.dataset.op}:${el.dataset.m}`); const je = r.item && r.item.journal.find(x => x.id === id); if(je && !canRemove('journal', je, {op: r.op, mission: r.item})){ no(); break; } if(r.item && confirm('Supprimer cette entrée du journal ?')){ r.item.journal = r.item.journal.filter(x => x.id !== id); ui.openJournals.add(r.item.id); persist(); render(); } break; }
+    case 'editJournal': { const r = resolve(`mission:${el.dataset.op}:${el.dataset.m}`); const en = r.item && r.item.journal.find(x => x.id === id); if(en && !canEdit('journal', en, {op: r.op, mission: r.item})){ no(); break; } if(en){ const t = prompt('Modifier l’entrée du journal :', en.text); if(t !== null && t.trim()){ en.text = t.trim(); ui.openJournals.add(r.item.id); persist(); render(); } } break; }
     case 'loadLogo': loadLogo(); break;
     case 'officialLogo': db.settings.logo = ''; db.settings.officialLogo = true; persist(); render(); toast('Logo officiel rétabli'); break;
     case 'delLogo': db.settings.logo = ''; db.settings.officialLogo = false; persist(); render(); break;
@@ -66,9 +74,17 @@ function flash(el){ el.style.transition = 'box-shadow .3s'; el.style.boxShadow =
 document.addEventListener('change', e => {
   const el = e.target;
   if(el.name === 'blocked' && el.closest('#mform')){ const w = $('#brWrap'); if(w) w.hidden = !el.checked; return; }
-  if(el.dataset.change === 'status'){ const r = resolve(el.dataset.path); if(r.item){ r.item.status = el.value; persist(); render(); } }
+  if(el.dataset.change === 'status'){ const r = resolve(el.dataset.path); if(r.item && !canEditR(r)){ toast(REFUSED, true); render(); return; } if(r.item){ r.item.status = el.value; persist(); render(); } }
   else if(el.dataset.change === 'adhocOwner'){ ui.adhocOwner = el.value; render(); }
   else if(el.dataset.filter && el.tagName === 'SELECT'){ ui.opFilter[el.dataset.filter] = el.value; render(); }
+  else if(el.dataset.perm){
+    if(!isDO()) return;
+    const [role, k, a] = el.dataset.perm.split('.'), P = db.settings.permissions[role]; if(!P) return;
+    if(a) P.grid[k][a] = el.value;
+    else if(k === 'meetings') P.meetings = el.value;
+    else P[k] = el.checked;
+    persist(); toast('Autorisation enregistrée');
+  }
   else if(el.dataset.setting){
     if(!isDO()) return;
     const k = el.dataset.setting, s = db.settings;
@@ -100,6 +116,7 @@ document.addEventListener('submit', e => {
     e.preventDefault();
     const f = e.target, r = resolve(`mission:${f.dataset.op}:${f.dataset.m}`);
     const text = f.jtext.value.trim(); if(!text || !r.item) return;
+    if(!canCreate('journal', {op: r.op, mission: r.item})){ toast(REFUSED, true); return; }
     r.item.journal.push({id: uid(), date: f.jdate.value, text});
     ui.openJournals.add(r.item.id); persist(); render();
     const nf = document.querySelector(`form.jform[data-m="${f.dataset.m}"] [name=jtext]`); if(nf) nf.focus();

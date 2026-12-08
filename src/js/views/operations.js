@@ -1,9 +1,10 @@
 /* ============ Vue : opérations ============ */
 function viewOps(){
   const f = ui.opFilter, S = db.settings;
-  const list = db.operations.filter(o => (!f.owner || o.ownerId === f.owner) && (!f.type || o.type === f.type) && (!f.phase || o.phase === f.phase) && (!f.sector || o.sector === f.sector) && (!f.q || norm(o.name).includes(norm(f.q)))).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-  return pageHead('map', 'Opérations', `${db.operations.length} opération${db.operations.length > 1 ? 's' : ''} suivie${db.operations.length > 1 ? 's' : ''}`, (isDO() ? btn('plus', 'Nouvelle opération', 'data-a="newOp"', 'primary') : '')) +
-  `<div class="filters">
+  const me = currentUser() || ME, mine = scopeMine();
+  const list = db.operations.filter(o => (!mine || o.ownerId === me || allItems().some(x => x.op === o && x.owner === me)) && (!f.owner || o.ownerId === f.owner) && (!f.type || o.type === f.type) && (!f.phase || o.phase === f.phase) && (!f.sector || o.sector === f.sector) && (!f.q || norm(o.name).includes(norm(f.q)))).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  return pageHead('map', 'Opérations', `${db.operations.length} opération${db.operations.length > 1 ? 's' : ''} suivie${db.operations.length > 1 ? 's' : ''}`, (canCreate('op') ? btn('plus', 'Nouvelle opération', 'data-a="newOp"', 'primary') : '')) +
+  `${scopeBar()}<div class="filters">
     <div class="sbox">${ic('search')}<input placeholder="Filtrer par nom…" data-filter="q" value="${esc(f.q)}"></div>
     <select data-filter="owner"><option value="">Tous les référents</option>${activePeople().map(p => `<option value="${p.id}" ${f.owner === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="${ME}" ${f.owner === ME ? 'selected' : ''}>Directeur opérationnel</option></select>
     <select data-filter="type">${opts(S.types, f.type, 'Tous les types')}</select>
@@ -11,7 +12,7 @@ function viewOps(){
     <select data-filter="sector">${opts(SECTORS.map(s => s[0]), f.sector, 'Tous les secteurs')}</select>
     ${(f.owner || f.type || f.phase || f.q || f.sector) ? btn('x', 'Effacer', 'data-a="clearFilters"', 'sm ghost') : ''}
   </div>
-  ${list.length ? `<div class="ocards">${list.map(opCard).join('')}</div>` : card({body: emptyState('map', db.operations.length ? 'Aucune opération ne correspond aux filtres.' : 'Aucune opération pour l’instant. Commence par en créer une.')})}`;
+  ${list.length ? `<div class="ocards">${list.map(opCard).join('')}</div>` : card({body: emptyState('map', db.operations.length ? (mine ? 'Aucune opération à ton nom. Choisis « Toute l\u2019équipe » pour tout voir.' : 'Aucune opération ne correspond aux filtres.') : 'Aucune opération pour l’instant. Commence par en créer une.')})}`;
 }
 function opCard(o){
   const a = opAlerts(o), S = db.settings;
@@ -37,7 +38,7 @@ function viewOp(){
   return `<div class="crumb"><a data-a="nav" data-v="ops">${ic('chevl')}Opérations</a>${ic('chevr')}<span>${esc(op.name)}</span></div>
   <section class="card hero" style="border-top:5px solid ${sectorColor(op.sector) || 'var(--brand)'}">
     <div class="hero-top"><div class="grow"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${op.type ? `<span class="chip">${esc(op.type)}</span>` : ''}${sectorTag(op.sector)}</div><h1>${esc(op.name)}</h1></div>
-      <div class="ph-act">${btn('plus', 'Mission', `data-a="newMission" data-op="${op.id}"`, 'primary')}${isDO() ? btn('pencil', 'Modifier', `data-a="editOp" data-id="${op.id}"`) + ibtn('trash', 'Supprimer l’opération', `data-a="delOp" data-id="${op.id}"`, 'danger bordered') : ''}</div></div>
+      <div class="ph-act">${canCreate('mission', {op}) ? btn('plus', 'Mission', `data-a="newMission" data-op="${op.id}"`, 'primary') : ''}${canEdit('op', op) ? btn('pencil', 'Modifier', `data-a="editOp" data-id="${op.id}"`) : ''}${canRemove('op', op) ? ibtn('trash', 'Supprimer l’opération', `data-a="delOp" data-id="${op.id}"`, 'danger bordered') : ''}</div></div>
     ${phaseStepper(op.phase, true)}
     <div class="meta">
       <div><span class="k">${ic('user')}Référent</span><b>${avatar(op.ownerId, 'sm')}${esc(pName(op.ownerId))}</b></div>
@@ -63,27 +64,28 @@ function missionBlock(op, m){
   const path = `mission:${op.id}:${m.id}`;
   const j = [...m.journal].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const open = m.tasks.filter(t => t.status !== 'Terminé').length;
+  const ctx = {op, mission: m}, addTask = canCreate('task', ctx);
   return `<div class="mission ${missionState(m)}" id="m-${m.id}"><div class="mission-h">
     <span class="m-ic">${ic('target')}</span>
     <div class="m-tt"><div class="t">${esc(m.title)}</div><div class="m-meta">${catBadge(m.category)}${avatar(m.ownerId || op.ownerId, 'sm')}<span>${esc(pName(m.ownerId || op.ownerId))}</span>${m.createdAt ? `<span title="Créée le ${fmtStamp(m.createdAt)}">créée le ${fmtD(m.createdAt.slice(0, 10))} (${ageLabel(ageDays(m.createdAt))})</span>` : ''}${dueChip(m)}${alertBadge(m)}${blockBadge(m)}${waitBadge(m)}<span>· ${m.tasks.length ? open + '/' + m.tasks.length + ' tâche' + (m.tasks.length > 1 ? 's' : '') + ' ouverte' + (open > 1 ? 's' : '') : 'aucune tâche'}</span></div></div>
-    ${statusSelect(m, path)}
-    <div class="m-act">${ibtn('plus', 'Ajouter une tâche', `data-a="newTask" data-op="${op.id}" data-m="${m.id}"`)}${ibtn('pencil', 'Modifier la mission', `data-a="editItem" data-path="${path}"`)}${canDelete(m) ? ibtn('trash', 'Supprimer la mission', `data-a="delItem" data-path="${path}"`, 'danger') : ''}</div>
+    ${statusSelect(m, path, !canEdit('mission', m, ctx))}
+    <div class="m-act">${addTask ? ibtn('plus', 'Ajouter une tâche', `data-a="newTask" data-op="${op.id}" data-m="${m.id}"`) : ''}${canEdit('mission', m, ctx) ? ibtn('pencil', 'Modifier la mission', `data-a="editItem" data-path="${path}"`) : ''}${canRemove('mission', m, ctx) ? ibtn('trash', 'Supprimer la mission', `data-a="delItem" data-path="${path}"`, 'danger') : ''}</div>
   </div><div class="mission-b">
     ${m.blocked && m.blockReason ? `<div class="callout block">${ic('block')}<span><b>Blocage :</b> ${esc(m.blockReason)}</span></div>` : ''}
     ${m.notes ? `<div class="callout note">${ic('info')}<span>${esc(m.notes)}</span></div>` : ''}
     ${m.tasks.length ? `<div class="rows">${m.tasks.map(t => taskRow(t, `task:${op.id}:${m.id}:${t.id}`, t.ownerId || m.ownerId || op.ownerId, m)).join('')}</div>` : ''}
-    <button class="addrow" data-a="newTask" data-op="${op.id}" data-m="${m.id}">${ic('plus')}Ajouter une tâche</button>
+    ${addTask ? `<button class="addrow" data-a="newTask" data-op="${op.id}" data-m="${m.id}">${ic('plus')}Ajouter une tâche</button>` : ''}
     <details class="journal" data-mid="${m.id}" ${ui.openJournals.has(m.id) ? 'open' : ''}><summary>${ic('book')}Journal de la mission (${j.length})</summary>
-      ${j.map(e => `<div class="jentry"><span class="jd">${e.date ? fmtD(e.date) : 'sans date'}</span><span class="jt">${esc(e.text)}</span><button class="link" data-a="editJournal" data-op="${op.id}" data-m="${m.id}" data-id="${e.id}">modifier</button>${canDelete(e) ? `<button class="link danger" data-a="delJournal" data-op="${op.id}" data-m="${m.id}" data-id="${e.id}">suppr.</button>` : ''}${e.createdBy ? `<span class="small muted">${esc(pName(e.createdBy))}</span>` : ''}</div>`).join('') || emptyState('book', 'Aucun fait noté.', true)}
-      <form class="jform" data-op="${op.id}" data-m="${m.id}"><input type="date" name="jdate" value="${isoToday()}" aria-label="Date du fait"><input name="jtext" placeholder="Fait à noter : devis reçu, mail envoyé, réunion tenue…" aria-label="Fait à noter">${btn('plus', 'Ajouter', 'type="submit"', 'sm')}</form>
+      ${j.map(e => `<div class="jentry"><span class="jd">${e.date ? fmtD(e.date) : 'sans date'}</span><span class="jt">${esc(e.text)}</span>${canEdit('journal', e, ctx) ? `<button class="link" data-a="editJournal" data-op="${op.id}" data-m="${m.id}" data-id="${e.id}">modifier</button>` : ''}${canRemove('journal', e, ctx) ? `<button class="link danger" data-a="delJournal" data-op="${op.id}" data-m="${m.id}" data-id="${e.id}">suppr.</button>` : ''}${e.createdBy ? `<span class="small muted">${esc(pName(e.createdBy))}</span>` : ''}</div>`).join('') || emptyState('book', 'Aucun fait noté.', true)}
+      ${canCreate('journal', ctx) ? `<form class="jform" data-op="${op.id}" data-m="${m.id}"><input type="date" name="jdate" value="${isoToday()}" aria-label="Date du fait"><input name="jtext" placeholder="Fait à noter : devis reçu, mail envoyé, réunion tenue…" aria-label="Fait à noter">${btn('plus', 'Ajouter', 'type="submit"', 'sm')}</form>` : ''}
     </details>
   </div></div>`;
 }
 function taskRow(t, path, owner, parent){
-  const done = t.status === 'Terminé';
+  const done = t.status === 'Terminé', r = resolve(path), edit = canEditR(r);
   return `<div class="trow ${done ? 'done' : ''}" id="t-${t.id}">
-    <button class="chk ${done ? 'on' : ''}" data-a="toggleDone" data-path="${path}" title="${done ? 'Rouvrir' : 'Marquer comme terminée'}" aria-label="${done ? 'Rouvrir' : 'Marquer comme terminée'}">${ic('check')}</button>
+    <button class="chk ${done ? 'on' : ''}" ${edit ? '' : 'disabled'} data-a="toggleDone" data-path="${path}" title="${done ? 'Rouvrir' : 'Marquer comme terminée'}" aria-label="${done ? 'Rouvrir' : 'Marquer comme terminée'}">${ic('check')}</button>
     <div class="row-main"><div class="row-t">${esc(t.title)}</div>${t.blocked && t.blockReason ? `<div class="row-n txt-block">Blocage : ${esc(t.blockReason)}</div>` : ''}${t.notes ? `<div class="row-n">${esc(t.notes)}</div>` : ''}</div>
-    <div class="row-meta">${waitBadge(t)}${blockBadge(t)}${alertBadge(t, parent)}${ageChip(t)}${dueChip(t)}${avatar(owner, 'sm')}${statusSelect(t, path)}${ibtn('pencil', 'Modifier', `data-a="editItem" data-path="${path}"`)}${canDelete(t) ? ibtn('trash', 'Supprimer', `data-a="delItem" data-path="${path}"`, 'danger') : ''}</div>
+    <div class="row-meta">${waitBadge(t)}${blockBadge(t)}${alertBadge(t, parent)}${ageChip(t)}${dueChip(t)}${avatar(owner, 'sm')}${statusSelect(t, path, !edit)}${edit ? ibtn('pencil', 'Modifier', `data-a="editItem" data-path="${path}"`) : ''}${canRemoveR(r) ? ibtn('trash', 'Supprimer', `data-a="delItem" data-path="${path}"`, 'danger') : ''}</div>
   </div>`;
 }

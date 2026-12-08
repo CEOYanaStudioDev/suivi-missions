@@ -22,7 +22,7 @@ function flatten(d){
 }
 function resetBase(){ baseHashes = new Map(); for(const [id, e] of flatten(db).map) baseHashes.set(id, hashEnt(e.data)); }
 function stampChanges(){
-  const now = new Date().toISOString(), me = currentUser() || ME;
+  const now = new Date().toISOString(), me = currentUser() || (isDO() ? ME : '');
   const f = flatten(db);
   for(const [id, e] of f.map){
     const h = hashEnt(e.data);

@@ -61,7 +61,7 @@ async function exportPerson(pid){
     const items = all.filter(x => isOpen(x) && scope(x)).sort(byDue);
     const susp = all.filter(x => isSuspOpen(x) && (scope(x) || (x.kind === 'Ponctuelle' && team.includes(x.owner))));
     const adhoc = all.filter(x => isOpen(x) && x.kind === 'Ponctuelle' && team.includes(x.owner)).sort(byDue);
-    const s = statsFor(pid); const lm = lastMeeting(pid);
+    const s = statsFor(pid); const lm = canSeeMeetings(pid) ? lastMeeting(pid) : null;
     const wb = new ExcelJS.Workbook(); wb.creator = S.appSubtitle || 'Direction opérationnelle'; wb.created = new Date();
     const ws = wb.addWorksheet('Synthèse');
     const L = [['Opérations dont référent', s.ops], ['Éléments ouverts', s.open], ['En retard', s.late], ['Échéance sous ' + S.alertDays + ' jours', s.soon], ['Points de blocage', s.blocked], ['Sans échéance', s.nodate]];

@@ -70,5 +70,8 @@ function renderFileStatus(){
   }
   const u = currentUser();
   const ver = `<div class="fs-ver">Version ${esc(APP_VERSION)}</div>`;
-  el.innerHTML = (u ? `<div class="fs-user">${avatar(u, 'sm')}<span class="fs-n">${esc(pName(u))}</span><button class="link" data-a="chooseUser">changer</button></div>` : '') + html + ver;
+  const su = storedUser();
+  const who = u ? `<div class="fs-user">${avatar(u, 'sm')}<span class="fs-n">${esc(pName(u))}</span>${codeOf(u) ? `<button class="link" data-a="myCode">code</button>` : ''}<button class="link" data-a="chooseUser">changer</button></div>`
+    : su && (su === ME || person(su)) ? `<div class="fs-user">${avatar(su, 'sm')}<span class="fs-n">${esc(pName(su))}</span><button class="link" data-a="askCode">code à saisir</button></div>` : '';
+  el.innerHTML = who + html + ver;
 }
