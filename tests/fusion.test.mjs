@@ -116,3 +116,35 @@ test('d\'anciennes personnes par défaut, jamais modifiées, n\'entrent pas dans
   assert.deepEqual(names, shared.people.map(p => p.id));
   await context.close();
 });
+
+test('les autorisations réglées par le DO passent sur les autres postes', async () => {
+  const { page, context, errors } = await openApp(browser);
+  const r = await page.evaluate(() => {
+    // Poste d'un chargé : copie locale sans réglage. Le fichier contient la grille modifiée par le DO.
+    const local = JSON.parse(JSON.stringify(db));
+    const remote = JSON.parse(JSON.stringify(db));
+    remote.settings.permissions.charge.grid.mission.create = 'none';
+    remote.settings.updatedAt = new Date(Date.now() + 1000).toISOString(); remote.settings.updatedBy = 'DO';
+    const a = mergeDb(local, remote).db.settings.permissions.charge.grid.mission.create;
+    // Poste du DO : il modifie la grille, le fichier vient d'une version qui ne connaissait pas les autorisations.
+    const old = JSON.parse(JSON.stringify(remote)); delete old.settings.permissions; delete old.settings.doCode; delete old.settings.updatedAt;
+    db.settings.permissions.stagiaire.exportPerson = true; stampChanges();
+    const b = mergeDb(db, old).db.settings.permissions.stagiaire.exportPerson;
+    return { a, b };
+  });
+  assert.deepEqual(r, { a: 'none', b: true });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('un code effacé par le DO disparaît aussi du poste du chargé', async () => {
+  const { page, context } = await openApp(browser);
+  const r = await page.evaluate(async () => {
+    const p = db.people[1]; p.code = await makeCode('awara'); p.updatedAt = '2030-01-01T10:00:00.000Z';
+    const remote = JSON.parse(JSON.stringify(db));
+    const rp = remote.people[1]; delete rp.code; rp.updatedAt = '2030-01-01T10:05:00.000Z'; rp.updatedBy = 'DO';
+    return mergeDb(db, remote).db.people[1].code;
+  });
+  assert.equal(r, undefined);
+  await context.close();
+});
