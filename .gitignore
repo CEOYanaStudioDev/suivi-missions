@@ -1,0 +1,15 @@
+# Dépendances et build
+node_modules/
+dist/
+
+# Fichiers de données de l'équipe : ils ne doivent jamais entrer dans le dépôt.
+# Seul le jeu fictif demo/donnees-demo.json est suivi.
+*.json
+!package.json
+!package-lock.json
+!demo/donnees-demo.json
+
+# Divers
+.DS_Store
+Thumbs.db
+*.crswap
