@@ -1,0 +1,118 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { launch, openApp, makeDemo, FAKE_FILE } from './helpers.mjs';
+
+let browser;
+before(async () => { browser = await launch(); });
+after(async () => { await browser?.close(); });
+
+test('la fusion garde les modifications des deux côtés', async () => {
+  const { page, context, errors } = await openApp(browser);
+  const r = await page.evaluate(() => {
+    const remote = JSON.parse(JSON.stringify(db));
+    const later = new Date(Date.now() + 5000).toISOString();
+    // Côté fichier : un collègue termine une tâche et note un fait.
+    const rm = remote.operations[1].missions[0];
+    rm.tasks[0].status = 'Terminé'; rm.tasks[0].updatedAt = later; rm.tasks[0].updatedBy = remote.people[1].id;
+    rm.journal.push({ id: 'fait-distant', date: '2026-01-01', text: 'Fait distant', updatedAt: later, updatedBy: remote.people[1].id });
+    // Côté local : le DO modifie une autre tâche, en supprime une et ajoute une mission.
+    const op = db.operations[0];
+    op.missions[0].tasks[1].notes = 'Note locale';
+    const removed = op.missions[0].tasks[4].id; op.missions[0].tasks.splice(4, 1);
+    op.missions.push({ id: uid(), title: 'Mission locale', ownerId: '', due: '', status: 'À faire', blocked: false, blockReason: '', waitingFor: '', notes: '', category: '', tasks: [], journal: [] });
+    stampChanges();
+    const merged = mergeDb(db, remote);
+    const all = flatten(merged.db).map;
+    return {
+      remoteChanged: merged.remoteChanged,
+      remoteStatus: all.get(rm.tasks[0].id).data.status,
+      remoteFact: all.has('fait-distant'),
+      localNote: all.get(op.missions[0].tasks[1].id).data.notes,
+      removedGone: !all.has(removed),
+      tombstone: merged.db.deleted.some(t => t.id === removed),
+      localMission: merged.db.operations[0].missions.some(m => m.title === 'Mission locale')
+    };
+  });
+  assert.deepEqual(r, { remoteChanged: true, remoteStatus: 'Terminé', remoteFact: true, localNote: 'Note locale', removedGone: true, tombstone: true, localMission: true });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('sur un même élément, la modification la plus récente l\'emporte', async () => {
+  const { page, context } = await openApp(browser);
+  const r = await page.evaluate(() => {
+    const remote = JSON.parse(JSON.stringify(db));
+    const t = db.operations[0].missions[0].tasks[0];
+    t.notes = 'locale'; t.updatedAt = '2030-01-01T10:00:00.000Z';
+    const rt = remote.operations[0].missions[0].tasks[0];
+    rt.notes = 'distante'; rt.updatedAt = '2030-01-01T10:00:30.000Z';
+    return flatten(mergeDb(db, remote).db).map.get(t.id).data.notes;
+  });
+  assert.equal(r, 'distante');
+  await context.close();
+});
+
+test('deux postes enregistrent dans le même fichier sans s\'écraser', async () => {
+  const { page, context, errors } = await openApp(browser);
+  await page.addScriptTag({ content: FAKE_FILE });
+  const r = await page.evaluate(async () => {
+    const f = makeFakeFile(JSON.stringify(db));
+    fileHandle = f; resetBase(); lastFileMod = f.mod;
+    // 1. Ce poste termine une tâche.
+    const t1 = db.operations[0].missions[0].tasks[0]; t1.status = 'Terminé'; persist(); await writeFile();
+    // 2. Un autre poste ajoute une tâche dans le fichier.
+    const other = JSON.parse(f.content);
+    const stampNow = new Date(Date.now() + 1000).toISOString();
+    other.operations[1].missions[1].tasks.push({ id: 'ajout-distant', title: 'Ajout distant', status: 'À faire', ownerId: '', due: '', blocked: false, blockReason: '', waitingFor: '', notes: '', updatedAt: stampNow, updatedBy: other.people[1].id, createdBy: other.people[1].id });
+    f.content = JSON.stringify(other); f.mod++;
+    // 3. Ce poste, sans avoir relu le fichier, modifie une autre tâche puis enregistre.
+    const t2 = db.operations[0].missions[0].tasks[1]; t2.notes = 'Seconde modification'; persist(); await writeFile();
+    const saved = flatten(JSON.parse(f.content)).map;
+    const afterSave = { t1: saved.get(t1.id).data.status, t2: saved.get(t2.id).data.notes, distant: saved.has('ajout-distant') };
+    // 4. L'autre poste supprime sa tâche : la relecture périodique doit la retirer ici aussi.
+    const o2 = JSON.parse(f.content);
+    o2.operations[1].missions[1].tasks = o2.operations[1].missions[1].tasks.filter(t => t.id !== 'ajout-distant');
+    o2.deleted.push({ id: 'ajout-distant', at: new Date(Date.now() + 2000).toISOString(), by: o2.people[1].id });
+    f.content = JSON.stringify(o2); f.mod++;
+    await pollFile();
+    return { afterSave, stillThere: !!findById('ajout-distant'), dirty };
+  });
+  assert.deepEqual(r.afterSave, { t1: 'Terminé', t2: 'Seconde modification', distant: true });
+  assert.equal(r.stillThere, false, 'la suppression distante est appliquée');
+  assert.equal(r.dirty, false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('un poste neuf qui ouvre le fichier partagé n\'y ajoute rien et demande qui l\'utilise', async () => {
+  const { page, context, errors } = await openApp(browser, { data: null, user: null });
+  await page.addScriptTag({ content: FAKE_FILE });
+  const shared = makeDemo();
+  const r = await page.evaluate(async content => {
+    const f = makeFakeFile(content);
+    await loadFromHandle(f);
+    const saved = JSON.parse(f.content);
+    return { local: db.people.length, file: saved.people.length, ops: saved.operations.length };
+  }, JSON.stringify(shared));
+  assert.deepEqual(r, { local: shared.people.length, file: shared.people.length, ops: shared.operations.length });
+  await page.waitForSelector('#mform [name=who]');
+  assert.equal(await page.locator('#mform [name=who]:checked').count(), 0, 'aucun nom présélectionné');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('d\'anciennes personnes par défaut, jamais modifiées, n\'entrent pas dans le fichier partagé', async () => {
+  const stale = makeDemo();
+  stale.operations = []; stale.adhoc = []; stale.meetings = [];
+  stale.people = stale.people.slice(0, 3).map((p, i) => ({ ...p, id: 'ancien' + i + 'abcde' }));
+  const { page, context } = await openApp(browser, { data: stale, user: null });
+  await page.addScriptTag({ content: FAKE_FILE });
+  const shared = makeDemo();
+  const names = await page.evaluate(async content => {
+    const f = makeFakeFile(content);
+    await loadFromHandle(f);
+    return JSON.parse(f.content).people.map(p => p.id);
+  }, JSON.stringify(shared));
+  assert.deepEqual(names, shared.people.map(p => p.id));
+  await context.close();
+});

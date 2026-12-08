@@ -1,0 +1,569 @@
+{
+  "version": 3,
+  "savedAt": "2026-11-26T03:04:58.587Z",
+  "settings": {
+    "alertDays": 14,
+    "datePrefix": "aaaa.mm.jj_",
+    "budgetInIndividual": false,
+    "appTitle": "Suivi des missions",
+    "appSubtitle": "Équipe de démonstration · données fictives",
+    "logo": "",
+    "themeColor": "#2B2A29",
+    "officialLogo": true,
+    "showBanner": true,
+    "showProgress": true,
+    "showBudget": true,
+    "categories": [
+      "Études",
+      "Travaux",
+      "Foncier et commercialisation",
+      "Financement",
+      "Gouvernance et concertation",
+      "Autre"
+    ],
+    "interlocutors": [
+      "DO",
+      "DG",
+      "DA",
+      "DF",
+      "MOE",
+      "Commune",
+      "Prestataire",
+      "Prospect"
+    ],
+    "types": [
+      "ZAC",
+      "OIN",
+      "Permis d'aménager",
+      "Autre"
+    ],
+    "phases": [
+      "Études préalables",
+      "Études pré-opérationnelles",
+      "Études opérationnelles",
+      "Réalisation",
+      "Clôture"
+    ]
+  },
+  "people": [
+    {
+      "id": "mvbtbk3f00001",
+      "name": "Camille DURAND",
+      "role": "charge",
+      "attachedTo": null,
+      "active": true
+    },
+    {
+      "id": "mvbta9sr00002",
+      "name": "Théo MARTIN",
+      "role": "charge",
+      "attachedTo": null,
+      "active": true
+    },
+    {
+      "id": "mvbt8zi300003",
+      "name": "Inès BERNARD",
+      "role": "charge",
+      "attachedTo": null,
+      "active": true
+    },
+    {
+      "id": "mwftjjvf00004",
+      "name": "Noa PETIT",
+      "role": "stagiaire",
+      "attachedTo": "mvbtbk3f00001",
+      "active": true
+    }
+  ],
+  "operations": [
+    {
+      "id": "mvq30cu30000l",
+      "name": "ZAC DES PALMIERS TRANCHE 1",
+      "type": "ZAC",
+      "phase": "Réalisation",
+      "ownerId": "mvbtbk3f00001",
+      "sector": "Aménagement urbain",
+      "progress": 45,
+      "budgetPrev": 4200000,
+      "budgetEng": 1850000,
+      "budgetPaye": 920000,
+      "notes": "",
+      "missions": [
+        {
+          "id": "mwbiskbf0000g",
+          "title": "Travaux de viabilisation",
+          "ownerId": "mvbtbk3f00001",
+          "due": "",
+          "status": "En cours",
+          "blocked": false,
+          "blockReason": "",
+          "waitingFor": "",
+          "notes": "",
+          "category": "Travaux",
+          "tasks": [
+            {
+              "id": "mwlj9o8r00005",
+              "title": "Relancer le bureau d'études ALPHA pour le rendu de l'AVP",
+              "ownerId": "mvbtbk3f00001",
+              "due": "2026-11-23",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "",
+              "notes": "Rendu attendu depuis la dernière réunion"
+            },
+            {
+              "id": "mwlj8dy300006",
+              "title": "Préparer l'ordre de service de démarrage",
+              "ownerId": "mvbtbk3f00001",
+              "due": "2026-11-28",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "",
+              "notes": ""
+            },
+            {
+              "id": "mwlj73nf00007",
+              "title": "Valider le DCE du marché de travaux",
+              "ownerId": "mvbtbk3f00001",
+              "due": "2026-11-30",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "DO",
+              "notes": ""
+            },
+            {
+              "id": "mwlj5tcr00008",
+              "title": "Transmettre le dossier de consultation au pôle commande publique",
+              "ownerId": "mvbtbk3f00001",
+              "due": "",
+              "status": "Terminé",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "",
+              "notes": ""
+            },
+            {
+              "id": "mwlj4j2300009",
+              "title": "Planifier la réunion de coordination avec la commune",
+              "ownerId": "mvbtbk3f00001",
+              "due": "",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "",
+              "notes": ""
+            }
+          ],
+          "journal": [
+            {
+              "id": "mwpt5sor0000h",
+              "date": "2026-11-14",
+              "text": "Notification du marché de travaux"
+            },
+            {
+              "id": "mwpt4ie30000i",
+              "date": "2026-11-21",
+              "text": "Réunion de préparation de chantier"
+            }
+          ]
+        },
+        {
+          "id": "mwbinf4r0000k",
+          "title": "Raccordements concessionnaires",
+          "ownerId": "mvbtbk3f00001",
+          "due": "2026-12-06",
+          "status": "En cours",
+          "blocked": true,
+          "blockReason": "Tracé du réseau à confirmer par le concessionnaire",
+          "waitingFor": "",
+          "notes": "",
+          "category": "Travaux",
+          "tasks": [
+            {
+              "id": "mwlj38rf0000a",
+              "title": "Mettre à jour le tableau des concessionnaires",
+              "ownerId": "mwftjjvf00004",
+              "due": "2026-12-05",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "",
+              "notes": "",
+              "createdBy": "mwftjjvf00004",
+              "updatedAt": "2026-11-26T00:40:58.587Z",
+              "updatedBy": "mwftjjvf00004"
+            },
+            {
+              "id": "mwliro3f0000j",
+              "title": "Déposer la demande de raccordement électrique",
+              "ownerId": "mvbtbk3f00001",
+              "due": "2026-12-16",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "",
+              "notes": ""
+            }
+          ],
+          "journal": []
+        }
+      ]
+    },
+    {
+      "id": "mvq2sn230000r",
+      "name": "ZAC DES PALMIERS TRANCHE 2",
+      "type": "ZAC",
+      "phase": "Études pré-opérationnelles",
+      "ownerId": "mvbta9sr00002",
+      "sector": "Aménagement urbain",
+      "progress": 20,
+      "budgetPrev": 650000,
+      "budgetEng": 180000,
+      "budgetPaye": 60000,
+      "notes": "",
+      "missions": [
+        {
+          "id": "mwbijk8r0000n",
+          "title": "Études géotechniques",
+          "ownerId": "mvbta9sr00002",
+          "due": "",
+          "status": "En cours",
+          "blocked": false,
+          "blockReason": "",
+          "waitingFor": "",
+          "notes": "",
+          "category": "Études",
+          "tasks": [
+            {
+              "id": "mwlj1ygr0000b",
+              "title": "Répondre aux questions du géotechnicien BETA",
+              "ownerId": "mvbta9sr00002",
+              "due": "2026-12-02",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "Prestataire",
+              "notes": "",
+              "createdBy": "mvbta9sr00002",
+              "updatedAt": "2026-11-25T15:04:58.587Z",
+              "updatedBy": "mvbta9sr00002"
+            },
+            {
+              "id": "mwlint7f0000m",
+              "title": "Valider le programme des sondages",
+              "ownerId": "mvbta9sr00002",
+              "due": "",
+              "status": "Terminé",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "",
+              "notes": ""
+            }
+          ],
+          "journal": [
+            {
+              "id": "mwpswsm30000o",
+              "date": "2026-11-06",
+              "text": "Autorisation de démarrage des investigations"
+            }
+          ]
+        },
+        {
+          "id": "mwbigznf0000p",
+          "title": "Étude de programmation",
+          "ownerId": "mvbta9sr00002",
+          "due": "",
+          "status": "En cours",
+          "blocked": false,
+          "blockReason": "",
+          "waitingFor": "",
+          "notes": "",
+          "category": "Études",
+          "tasks": [
+            {
+              "id": "mwlj0o630000c",
+              "title": "Préparer la note de programmation",
+              "ownerId": "mvbta9sr00002",
+              "due": "2026-12-08",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "",
+              "notes": ""
+            }
+          ],
+          "journal": []
+        },
+        {
+          "id": "mwbifpcr0000q",
+          "title": "Maîtrise d'œuvre des espaces publics",
+          "ownerId": "mvbta9sr00002",
+          "due": "",
+          "status": "Suspendu",
+          "blocked": false,
+          "blockReason": "",
+          "waitingFor": "DG",
+          "notes": "",
+          "category": "Études",
+          "tasks": [
+            {
+              "id": "mwliwta30000f",
+              "title": "Lancer la consultation de maîtrise d'œuvre",
+              "ownerId": "mvbta9sr00002",
+              "due": "",
+              "status": "Suspendu",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "DG",
+              "notes": "Mise en attente de l'arbitrage sur le périmètre"
+            }
+          ],
+          "journal": []
+        }
+      ]
+    },
+    {
+      "id": "mvq2kxa30000x",
+      "name": "OIN 90 SAVANE DES ORCHIDÉES",
+      "type": "OIN",
+      "phase": "Études préalables",
+      "ownerId": "mvbt8zi300003",
+      "sector": "Habitat",
+      "progress": 10,
+      "budgetPrev": "",
+      "budgetEng": "",
+      "budgetPaye": "",
+      "notes": "",
+      "missions": [
+        {
+          "id": "mwbibugr0000t",
+          "title": "Schéma directeur",
+          "ownerId": "mvbt8zi300003",
+          "due": "",
+          "status": "En cours",
+          "blocked": false,
+          "blockReason": "",
+          "waitingFor": "",
+          "notes": "",
+          "category": "Études",
+          "tasks": [
+            {
+              "id": "mwliy3kr0000e",
+              "title": "Mettre à jour le planning prévisionnel",
+              "ownerId": "mvbt8zi300003",
+              "due": "2026-11-27",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "",
+              "notes": "",
+              "createdBy": "mvbt8zi300003",
+              "updatedAt": "2026-11-24T03:04:58.587Z",
+              "updatedBy": "mvbt8zi300003"
+            },
+            {
+              "id": "mwlig3ff0000s",
+              "title": "Valider le cahier des charges actualisé",
+              "ownerId": "mvbt8zi300003",
+              "due": "2026-12-03",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "DO",
+              "notes": ""
+            }
+          ],
+          "journal": []
+        },
+        {
+          "id": "mwbi99vf0000v",
+          "title": "Lot équipement scolaire",
+          "ownerId": "mvbt8zi300003",
+          "due": "",
+          "status": "En cours",
+          "blocked": false,
+          "blockReason": "",
+          "waitingFor": "",
+          "notes": "",
+          "category": "Foncier et commercialisation",
+          "tasks": [
+            {
+              "id": "mwlizdvf0000d",
+              "title": "Transmettre le projet de division parcellaire",
+              "ownerId": "mvbt8zi300003",
+              "due": "",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "DF",
+              "notes": ""
+            },
+            {
+              "id": "mwlidiu30000u",
+              "title": "Obtenir l'avis de la direction sur le prix du lot",
+              "ownerId": "mvbt8zi300003",
+              "due": "",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "DG",
+              "notes": ""
+            }
+          ],
+          "journal": [
+            {
+              "id": "mwpsmi8r0000w",
+              "date": "2026-11-17",
+              "text": "Note d'estimation du prix transmise à la direction"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mvq2h2e300010",
+      "name": "OIN 91 PORTE DES AWARAS",
+      "type": "OIN",
+      "phase": "Études pré-opérationnelles",
+      "ownerId": "mvbt8zi300003",
+      "sector": "Développement économique",
+      "progress": 0,
+      "budgetPrev": "",
+      "budgetEng": "",
+      "budgetPaye": "",
+      "notes": "",
+      "missions": [
+        {
+          "id": "mwbi44or0000z",
+          "title": "Demande de subvention",
+          "ownerId": "mvbt8zi300003",
+          "due": "",
+          "status": "En cours",
+          "blocked": false,
+          "blockReason": "",
+          "waitingFor": "",
+          "notes": "",
+          "category": "Financement",
+          "tasks": [
+            {
+              "id": "mwli8dnf0000y",
+              "title": "Déposer l'appel de fonds",
+              "ownerId": "mvbt8zi300003",
+              "due": "2027-01-10",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "",
+              "notes": ""
+            }
+          ],
+          "journal": []
+        }
+      ]
+    },
+    {
+      "id": "mvq2bx7f00014",
+      "name": "LOTISSEMENT LES MANGUIERS",
+      "type": "Permis d'aménager",
+      "phase": "Clôture",
+      "ownerId": "mvbtbk3f00001",
+      "sector": "Action foncière",
+      "progress": 95,
+      "budgetPrev": 1200000,
+      "budgetEng": 1180000,
+      "budgetPaye": 1150000,
+      "notes": "",
+      "missions": [
+        {
+          "id": "mwbi09sr00012",
+          "title": "Rétrocession des espaces publics",
+          "ownerId": "mvbtbk3f00001",
+          "due": "",
+          "status": "En cours",
+          "blocked": false,
+          "blockReason": "",
+          "waitingFor": "",
+          "notes": "",
+          "category": "Gouvernance et concertation",
+          "tasks": [
+            {
+              "id": "mwli4irf00011",
+              "title": "Suivre la délibération du conseil municipal",
+              "ownerId": "mvbtbk3f00001",
+              "due": "",
+              "status": "À faire",
+              "blocked": false,
+              "blockReason": "",
+              "waitingFor": "Commune",
+              "notes": ""
+            }
+          ],
+          "journal": [
+            {
+              "id": "mwpsdi6300013",
+              "date": "2026-10-27",
+              "text": "Procès-verbal de levée des réserves transmis à la commune"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "adhoc": [
+    {
+      "id": "mwr7qs8r00015",
+      "title": "Préparer le support du comité de direction",
+      "ownerId": "DO",
+      "due": "2026-12-01",
+      "status": "En cours",
+      "blocked": false,
+      "blockReason": "",
+      "waitingFor": "",
+      "notes": ""
+    },
+    {
+      "id": "mwsn5cm300016",
+      "title": "Compléter le tableau de bord trimestriel",
+      "ownerId": "mvbta9sr00002",
+      "due": "2026-11-25",
+      "status": "À faire",
+      "blocked": false,
+      "blockReason": "",
+      "waitingFor": "",
+      "notes": "Issue du point de la semaine dernière"
+    }
+  ],
+  "meetings": [
+    {
+      "id": "mwmxcnnf00017",
+      "personId": "mvbtbk3f00001",
+      "date": "2026-11-19",
+      "notes": "Avancement des travaux de la tranche 1.",
+      "decisions": "Priorité au démarrage du chantier",
+      "actions": "",
+      "nextAgenda": "Raccordements concessionnaires\nClôture du lotissement Les Manguiers",
+      "linkedItems": [
+        "mwlj9o8r00005",
+        "mwlj8dy300006",
+        "mwlj73nf00007"
+      ]
+    },
+    {
+      "id": "mwocr80r00018",
+      "personId": "mvbta9sr00002",
+      "date": "2026-11-20",
+      "notes": "Point sur les études de la tranche 2.",
+      "decisions": "",
+      "actions": "",
+      "nextAgenda": "Note de programmation",
+      "linkedItems": [
+        "mwlj1ygr0000b",
+        "mwlj0o630000c"
+      ]
+    }
+  ],
+  "deleted": []
+}
