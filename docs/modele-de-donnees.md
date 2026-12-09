@@ -6,7 +6,7 @@ Les données d'une équipe tiennent dans un fichier JSON. La fonction `normalize
 
 ```
 {
-  version, savedAt,
+  version, appVersion, savedAt,
   settings: { ... },
   people: [ personne ],
   operations: [ opération { missions: [ mission { tasks: [ tâche ], journal: [ fait ] } ] } ],
@@ -15,6 +15,10 @@ Les données d'une équipe tiennent dans un fichier JSON. La fonction `normalize
   deleted: [ trace de suppression ]
 }
 ```
+
+## Version
+
+`appVersion` est la version de l'outil qui a écrit le fichier, posée à chaque enregistrement depuis la 4.3.0. Un fichier sans ce champ vient d'une version antérieure, ou a été réécrit par un poste resté sur une version antérieure, qui ne connaît pas le champ et le supprime. `version` est un ancien numéro de format, fixé à 3, qui n'est plus utilisé.
 
 ## Identifiants
 
