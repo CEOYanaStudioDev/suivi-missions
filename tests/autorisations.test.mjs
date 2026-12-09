@@ -22,11 +22,8 @@ async function openOp(page, label) {
   await page.click('#nav [data-v="ops"]');
   await page.click(`.ocard:has-text("${label}")`);
 }
-// Recharge la page comme un nouveau lancement sur le même poste. Chrome écrit le localStorage
-// de façon différée : sans cette attente, un rechargement immédiat peut relire l'ancienne valeur.
-async function relaunch(page, key) {
-  await page.waitForFunction(k => localStorage.getItem(k) !== null, key);
-  await page.waitForTimeout(300);
+// Recharge la page comme un nouveau lancement sur le même poste.
+async function relaunch(page) {
   await page.reload();
   await page.waitForSelector('#nav .nav-i');
 }
@@ -229,7 +226,7 @@ test('le code du DO est demandé une fois par poste, et le code de secours le re
   await b.page.fill('#mform [name=code]', 'palmier');
   await b.page.click('#mform button[type=submit]');
   await b.page.waitForFunction(() => isDO());
-  await relaunch(b.page, 'suiviDO_acces');
+  await relaunch(b.page);
   await b.page.waitForTimeout(500);
   assert.equal(await modalOpen(b.page), 0, 'code mémorisé sur ce poste');
   assert.equal(await b.page.evaluate(() => isDO()), true);
@@ -280,7 +277,7 @@ test('le choix « Mes éléments » est libre et mémorisé sur le poste', async
   assert.equal(all, 5, 'toute l\'équipe par défaut');
   await page.click('[data-a=scope][data-s=mine]');
   assert.equal(await page.locator('.ocard').count(), 1, 'ses opérations seulement');
-  await relaunch(page, 'suiviDO_vue');
+  await relaunch(page);
   await page.click('#nav [data-v="adhoc"]');
   const owners = await page.$$eval('.trow', rows => rows.length);
   assert.equal(owners, 1, 'sa tâche ponctuelle seulement, après rechargement');

@@ -22,15 +22,21 @@ export async function launch() {
 // Ouvre l'outil dans un contexte neuf. data = null simule un poste qui n'a jamais ouvert l'outil.
 export async function openApp(browser, { user = DO, data = makeDemo(), viewport = { width: 1440, height: 900 } } = {}) {
   const context = await browser.newContext({ viewport, acceptDownloads: true });
-  await context.addInitScript(({ data, user }) => {
-    if (data && !localStorage.getItem('suiviDO_donnees')) localStorage.setItem('suiviDO_donnees', data);
-    if (user && !localStorage.getItem('suiviDO_utilisateur')) localStorage.setItem('suiviDO_utilisateur', user);
-  }, { data: data ? JSON.stringify(data) : null, user });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('dialog', d => d.accept());
   await page.goto(APP_URL);
+  // Le poste est préparé par un premier chargement, puis la page est rechargée.
+  // Pas d'addInitScript : un script d'initialisation qui touche au localStorage fait perdre
+  // à Chrome, une fois sur cinq environ, ce que la page y écrit avant un rechargement.
+  if (data || user) {
+    await page.evaluate(({ data, user }) => {
+      if (data) localStorage.setItem('suiviDO_donnees', data);
+      if (user) localStorage.setItem('suiviDO_utilisateur', user);
+    }, { data: data ? JSON.stringify(data) : null, user });
+    await page.reload();
+  }
   await page.waitForSelector('#nav .nav-i');
   return { page, context, errors, data };
 }
