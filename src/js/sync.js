@@ -2,6 +2,30 @@
 let baseHashes = new Map();
 let lastFileMod = 0;
 let syncing = false;
+/* Version de l'outil qui a écrit le fichier (champ appVersion, posé depuis la 4.3.0).
+   newer : le fichier vient d'une version plus récente que celle ouverte ici.
+   older : depuis l'ouverture, un autre poste a écrit avec une version plus ancienne.
+   last : version lue lors de la dernière lecture du fichier. */
+const FILE_VERSION_SINCE = '4.3.0';
+const fileVersion = {newer: '', older: null, last: null};
+function cmpVersion(a, b){
+  const pa = String(a || '0').split('.').map(n => parseInt(n, 10) || 0), pb = String(b || '0').split('.').map(n => parseInt(n, 10) || 0);
+  for(let i = 0; i < 3; i++){ if((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) < (pb[i] || 0) ? -1 : 1; }
+  return 0;
+}
+// À l'ouverture, un fichier écrit par une version plus ancienne est normal : c'est la mise à jour.
+// Ensuite, une écriture par une version plus ancienne signale un poste qui n'a pas été mis à jour.
+// Renvoie true si un avertissement apparaît ou change : la page doit alors être redessinée.
+function checkFileVersion(fdb, atLoad){
+  if(!fdb) return false;
+  const v = typeof fdb.appVersion === 'string' ? fdb.appVersion : '';
+  const before = fileVersion.newer + '|' + fileVersion.older;
+  fileVersion.last = v;
+  if(v && cmpVersion(v, APP_VERSION) > 0){ if(!fileVersion.newer || cmpVersion(v, fileVersion.newer) > 0) fileVersion.newer = v; }
+  else if(!atLoad && (!v || cmpVersion(v, APP_VERSION) < 0)) fileVersion.older = v;
+  return before !== fileVersion.newer + '|' + fileVersion.older;
+}
+const versionLabel = v => v ? 'la version ' + v : 'une version antérieure à la ' + FILE_VERSION_SINCE;
 function hashEnt(x){ const {updatedAt, updatedBy, createdBy, ...r} = x; return JSON.stringify(r); }
 function flatten(d){
   const map = new Map(), order = [];
@@ -50,7 +74,7 @@ function mergeDb(L, R){
   const limit = Date.now() - 90 * 864e5;
   const deleted = [...tomb.values()].filter(t => new Date(t.at).getTime() > limit);
   const clone = x => JSON.parse(JSON.stringify(x));
-  const d = {version: 3, savedAt: new Date().toISOString(), settings: null, people: [], operations: [], adhoc: [], meetings: [], deleted};
+  const d = {version: 3, appVersion: APP_VERSION, savedAt: new Date().toISOString(), settings: null, people: [], operations: [], adhoc: [], meetings: [], deleted};
   const ops = new Map(), ms = new Map();
   for(const id of ids){ const e = out.get(id); if(!e) continue; const x = clone(e.data);
     if(e.kind === 'settings') d.settings = x;
@@ -84,10 +108,11 @@ async function writeFile(){
   if(syncing){ clearTimeout(saveTimer); saveTimer = setTimeout(writeFile, 400); return; }
   syncing = true;
   try {
-    const {fdb} = await readFileDb(fileHandle);
+    const {fdb, mod} = await readFileDb(fileHandle);
+    const versionAlert = mod !== lastFileMod && checkFileVersion(fdb, false);
     let remote = false;
     if(fdb){ const r = mergeDb(db, fdb); db = r.db; remote = r.remoteChanged; }
-    db.savedAt = new Date().toISOString();
+    db.savedAt = new Date().toISOString(); db.appVersion = APP_VERSION;
     const w = await fileHandle.createWritable();
     await w.write(JSON.stringify(db, null, 2));
     await w.close();
@@ -95,6 +120,7 @@ async function writeFile(){
     resetBase(); saveLocal();
     dirty = false; saveError = null; lastSaved = new Date();
     if(remote){ softRender(); toast('Modifications de l’équipe intégrées'); }
+    else if(versionAlert) softRender();
   } catch(e){ saveError = e.message || String(e); toast('Enregistrement impossible : ' + saveError, true); }
   syncing = false;
   renderFileStatus();
@@ -107,7 +133,8 @@ async function pollFile(){
     syncing = true;
     const fdb = (await f.text()).trim() ? normalize(JSON.parse(await f.text())) : null;
     lastFileMod = f.lastModified;
-    if(fdb && !dirty){ const r = mergeDb(db, fdb); db = r.db; resetBase(); saveLocal(); if(r.remoteChanged){ softRender(); toast('Mises à jour reçues de l’équipe'); } }
+    const versionAlert = checkFileVersion(fdb, false);
+    if(fdb && !dirty){ const r = mergeDb(db, fdb); db = r.db; resetBase(); saveLocal(); if(r.remoteChanged){ softRender(); toast('Mises à jour reçues de l’équipe'); } else if(versionAlert) softRender(); }
     lastSaved = new Date();
   } catch(e){ /* fichier momentanément indisponible : nouvel essai au prochain passage */ }
   syncing = false;

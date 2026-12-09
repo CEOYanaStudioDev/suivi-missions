@@ -1,6 +1,7 @@
 /* ============ Fichier de données : ouverture, reconnexion, sauvegarde JSON ============ */
 async function loadFromHandle(h){
   const {fdb, mod} = await readFileDb(h);
+  checkFileVersion(fdb, true);
   fileHandle = h; pendingHandle = null;
   await idbSet('handle', h);
   if(fdb){ const r = mergeDb(db, fdb); db = r.db; resetBase(); saveLocal(); lastFileMod = mod; lastSaved = new Date(); dirty = false; await writeFile(); }
@@ -42,6 +43,7 @@ async function initFile(){
   pendingHandle = h; renderFileStatus(); render();
 }
 function exportJson(){
+  db.appVersion = APP_VERSION;
   const blob = new Blob([JSON.stringify(db, null, 2)], {type:'application/json'});
   download(blob, datePrefix() + 'suivi_missions_sauvegarde.json');
 }
