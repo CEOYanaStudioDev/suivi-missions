@@ -55,6 +55,7 @@ document.addEventListener('click', async e => {
     case 'chooseUser': chooseUser(false); break;
     case 'askCode': if(storedUser()) askCode(storedUser()); break;
     case 'myCode': codeForm(); break;
+    case 'hideOldVersion': fileVersion.older = null; render(); break;
     case 'resetCode': { const p = person(id); if(p && p.code && confirm('Effacer le code d\u2019accès de ' + p.name + ' ? La personne en choisira un nouveau à sa prochaine connexion.')){ delete p.code; persist(); render(); toast('Code effacé'); } break; }
     case 'delDoCode': if(codeOf(ME) && confirm('Supprimer le code du profil directeur opérationnel ? N\u2019importe qui sur un poste pourra alors choisir ce profil.')){ db.settings.doCode = null; rememberCode(ME); persist(); render(); toast('Code supprimé'); } break;
     case 'resetPerms': if(confirm('Rétablir les autorisations par défaut pour les deux rôles ?')){ db.settings.permissions = defaultPermissions(); persist(); render(); toast('Autorisations par défaut rétablies'); } break;

@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 4.3.0 (09/12/2026)
+
+- Le fichier de données enregistre la version de l'outil qui l'a écrit (champ `appVersion`).
+- Avertissement quand le fichier a été enregistré par une version plus récente que celle ouverte sur le poste : il faut récupérer la nouvelle version avant de continuer.
+- Avertissement quand, après l'ouverture, un autre poste enregistre le fichier avec une version plus ancienne. Ce poste n'a pas été mis à jour. Le message se masque d'un clic et revient au prochain enregistrement de ce poste.
+- La version de l'outil et celle du dernier enregistrement lu s'affichent dans Paramètres, rubrique Fichier de données.
+- Tests : le remplissage du poste fictif ne passe plus par un script d'initialisation. Ce script faisait perdre à Chrome, de temps en temps, ce que la page écrivait avant un rechargement, et rendait deux tests de la 4.2.0 instables. L'outil n'était pas en cause.
+
 ## 4.2.0 (08/12/2026)
 
 Tous les postes doivent passer à cette version en même temps. Une version 4.1 ouverte sur le même fichier ignore les autorisations et les codes, sans rien signaler.

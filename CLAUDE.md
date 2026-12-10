@@ -70,6 +70,7 @@ Plusieurs personnes ouvrent le même fichier JSON sur le réseau.
 - Avant d'écrire, `writeFile()` relit le fichier et fusionne entité par entité. La version la plus récente de chaque entité l'emporte.
 - Une suppression laisse une trace dans `db.deleted`, gardée 90 jours, pour qu'elle se propage aux autres postes.
 - `pollFile()` relit le fichier toutes les 30 secondes.
+- Chaque écriture pose `appVersion`. `checkFileVersion()` compare la version lue à celle du poste, à l'ouverture et à chaque relecture, et affiche un avertissement si le fichier vient d'une version plus récente, ou si un autre poste l'a réécrit avec une version plus ancienne.
 
 Tout ce qui doit être partagé doit se trouver dans une entité que `flatten()` connaît : `mergeDb()` reconstruit le fichier à partir d'elles et perd le reste. C'est pour ça que les autorisations et le code du DO sont dans `settings`, et le code d'une personne dans sa fiche.
 

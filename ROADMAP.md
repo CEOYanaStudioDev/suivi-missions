@@ -9,7 +9,7 @@ L'ordre des étapes est une proposition. À valider avec Frantz au début de cha
 L'équipe de Frantz teste la version 4 sur le réseau. Cette étape corrige ce que les essais feront remonter.
 
 - Recueillir les retours des trois chargés d'opérations après une ou deux semaines d'usage.
-- Avertir quand le fichier de données a été écrit par une version plus récente de l'outil que celle ouverte (enregistrer la version dans le fichier).
+- Avertir quand le fichier de données a été écrit par une version plus récente de l'outil que celle ouverte (enregistrer la version dans le fichier). Livré en 4.3.0, avec en plus un avertissement quand un poste resté sur une version plus ancienne réécrit le fichier. L'outil avertit sans bloquer : un poste en retard peut encore enregistrer.
 - Signaler un conflit quand deux personnes ont modifié le même élément, au lieu de garder en silence la dernière sauvegarde.
 - Date de dernière modification visible sur les tâches, pour repérer celles qui n'ont pas bougé depuis longtemps.
 - Rubrique « sans échéance » en gris neutre. Frantz a précisé que l'absence de date est normale tant qu'aucun objectif n'est fixé.
@@ -28,7 +28,7 @@ Un tableau dans Paramètres, visible du seul directeur opérationnel. Décisions
 - Stagiaires par défaut : droits des chargés, sans suppression ni export.
 - Un code d'accès par personne, demandé une fois par poste. Code de secours pour le DO, affiché une fois. Le DO efface le code d'un chargé qui l'a oublié, il ne détient pas leurs codes.
 
-Reste ouvert : aucun contrôle ne vérifie que tous les postes ont la même version. Un poste resté en 4.1 ignore les réglages et les codes. L'enregistrement de la version dans le fichier (étape 1) le permettrait.
+Un poste resté en 4.1 ou 4.2 ignore les réglages et les codes. Depuis la 4.3.0, les postes à jour le signalent dès qu'il réécrit le fichier.
 
 ## Étape 3 : plusieurs équipes
 

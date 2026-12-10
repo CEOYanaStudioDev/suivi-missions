@@ -148,3 +148,68 @@ test('un code effacé par le DO disparaît aussi du poste du chargé', async () 
   assert.equal(r, undefined);
   await context.close();
 });
+
+test('le fichier enregistre la version de l\'outil qui l\'a écrit', async () => {
+  const { page, context, errors } = await openApp(browser);
+  await page.addScriptTag({ content: FAKE_FILE });
+  const r = await page.evaluate(async () => {
+    const f = makeFakeFile(JSON.stringify(db));
+    await loadFromHandle(f);
+    db.operations[0].notes = 'Modifié'; persist(); await writeFile();
+    return { file: JSON.parse(f.content).appVersion, app: APP_VERSION, banner: document.querySelector('#view').textContent.includes('version') };
+  });
+  assert.equal(r.file, r.app);
+  assert.equal(r.banner, false, 'aucun avertissement entre postes à jour');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('les versions se comparent numéro par numéro', async () => {
+  const { page, context } = await openApp(browser);
+  const r = await page.evaluate(() => [cmpVersion('4.10.0', '4.9.2'), cmpVersion('4.3.0', '4.3.0'), cmpVersion('4.2.9', '4.3'), cmpVersion('', '4.3.0')]);
+  assert.deepEqual(r, [1, 0, -1, -1]);
+  await context.close();
+});
+
+test('un fichier écrit par une version plus récente déclenche un avertissement', async () => {
+  const { page, context, errors } = await openApp(browser);
+  await page.addScriptTag({ content: FAKE_FILE });
+  const txt = await page.evaluate(async () => {
+    const d = JSON.parse(JSON.stringify(db)); d.appVersion = '99.0.0';
+    await loadFromHandle(makeFakeFile(JSON.stringify(d)));
+    return document.querySelector('#view').textContent;
+  });
+  assert.ok(txt.includes('version 99.0.0'), 'la version du fichier est citée');
+  assert.ok(txt.includes('Récupère la nouvelle version'));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('un poste resté sur une ancienne version est signalé, pas une simple mise à jour', async () => {
+  const { page, context, errors } = await openApp(browser);
+  await page.addScriptTag({ content: FAKE_FILE });
+  const r = await page.evaluate(async () => {
+    // Fichier venant de la 4.2, sans version : c'est la mise à jour, pas d'avertissement.
+    const old = JSON.parse(JSON.stringify(db)); delete old.appVersion;
+    const f = makeFakeFile(JSON.stringify(old));
+    await loadFromHandle(f);
+    const atLoad = document.querySelector('#view').textContent.includes('Un poste vient');
+    // Puis un autre poste, resté en 4.2, réécrit le fichier : il supprime le champ appVersion.
+    const other = JSON.parse(f.content); delete other.appVersion;
+    other.operations[0].notes = 'Écrit par un poste en 4.2'; other.operations[0].updatedAt = new Date(Date.now() + 1000).toISOString();
+    f.content = JSON.stringify(other); f.mod++;
+    await pollFile();
+    const afterPoll = document.querySelector('#view').textContent;
+    document.querySelector('[data-a=hideOldVersion]').click();
+    const hidden = !document.querySelector('#view').textContent.includes('Un poste vient');
+    // Un ancien poste peut aussi réécrire le fichier sans rien y changer : l'avertissement doit revenir quand même.
+    const same = JSON.parse(f.content); delete same.appVersion; same.appVersion = '4.2.0';
+    f.content = JSON.stringify(same); f.mod++;
+    await pollFile();
+    const again = document.querySelector('#view').textContent.includes('la version 4.2.0');
+    return { atLoad, warned: afterPoll.includes('Un poste vient') && afterPoll.includes('antérieure à la 4.3.0'), hidden, again };
+  });
+  assert.deepEqual(r, { atLoad: false, warned: true, hidden: true, again: true });
+  assert.deepEqual(errors, []);
+  await context.close();
+});

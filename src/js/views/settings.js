@@ -33,6 +33,7 @@ function viewSettings(){
   ${permissionsCard()}
   ${accessCard()}
   ${card({icon:'database', title:'Fichier de données', body:`<p class="small" style="margin-top:0">${fileHandle ? `Fichier connecté : <b>${esc(fileHandle.name)}</b>. Chaque modification y est enregistrée automatiquement.` : 'Aucun fichier connecté. Les données ne sont gardées que dans ce navigateur.'}</p>
+    <p class="small">Version de l\u2019outil sur ce poste : ${esc(APP_VERSION)}.${fileHandle && fileVersion.last !== null ? ' Dernier enregistrement lu dans le fichier : ' + esc(versionLabel(fileVersion.last)) + '.' : ''}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${fsSupported ? btn('folder', 'Ouvrir un fichier', 'data-a="openFile"') + btn('save', 'Enregistrer dans un nouveau fichier', 'data-a="newFile"') : '<span class="small muted">Ce navigateur ne permet pas l’enregistrement direct. Utilise Edge ou Chrome.</span>'}${btn('download', 'Sauvegarde JSON', 'data-a="exportJson"')}${btn('upload', 'Importer', 'data-a="importJson"')}</div>
     <p class="small muted">Place le fichier sur le réseau partagé pour qu’il soit sauvegardé par la DSI.</p>`})}`;
 }
