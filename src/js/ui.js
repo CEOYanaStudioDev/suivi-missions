@@ -39,7 +39,7 @@ function ownerOptions(sel, withEmpty, emptyLabel = '(hérité)'){
 }
 const opts = (list, sel, empty) => (empty !== undefined ? `<option value="">${empty}</option>` : '') + list.map(v => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
 const ST_CLS = {'À faire':'todo','En cours':'doing','En attente':'wait','Suspendu':'susp','Terminé':'done'};
-const statusSelect = (item, path) => `<select class="st st-${ST_CLS[item.status] || 'todo'}" data-change="status" data-path="${path}" aria-label="Statut">${STATUTS.map(s => `<option ${s === item.status ? 'selected' : ''}>${s}</option>`).join('')}</select>`;
+const statusSelect = (item, path, off) => `<select class="st st-${ST_CLS[item.status] || 'todo'}" ${off ? 'disabled title="Tu ne peux pas modifier cet élément"' : ''} data-change="status" data-path="${path}" aria-label="Statut">${STATUTS.map(s => `<option ${s === item.status ? 'selected' : ''}>${s}</option>`).join('')}</select>`;
 function context(x){ return x.op ? `${esc(x.op.name)}${x.kind === 'Tâche' ? ' › ' + esc(x.mission.title) : ''}` : 'Tâche ponctuelle'; }
 function itemPath(x){
   if(x.kind === 'Ponctuelle') return `adhoc:${x.item.id}`;
@@ -68,3 +68,4 @@ function card({icon, title, count, actions = '', body = '', cls = '', id = ''}){
   return `<section class="card ${cls}" ${id ? `id="${id}"` : ''}><div class="card-h">${icon ? ic(icon) : ''}<h3>${title}</h3>${count !== undefined ? `<span class="count">${count}</span>` : ''}<span class="grow"></span>${actions}</div>${body}</section>`;
 }
 const pageHead = (icon, title, sub, actions = '') => `<div class="ph"><div class="ph-ic">${ic(icon)}</div><div><h1>${title}</h1>${sub ? `<div class="ph-sub">${sub}</div>` : ''}</div><span class="grow"></span><div class="ph-act">${actions}</div></div>`;
+const scopeBar = () => { const mine = scopeMine(); return `<div class="pills" style="margin-bottom:14px"><button class="pill ${mine ? 'on' : ''}" data-a="scope" data-s="mine">${ic('user')}Mes éléments</button><button class="pill ${!mine ? 'on' : ''}" data-a="scope" data-s="all">${ic('users')}Toute l\u2019équipe</button></div>`; };

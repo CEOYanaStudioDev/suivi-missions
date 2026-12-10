@@ -15,16 +15,17 @@ function viewMeet(){
   const susp = all.filter(isSuspOpen);
   const ops = db.operations.filter(o => o.ownerId === p.id);
   const stag = stagiairesOf(p.id);
-  const history = db.meetings.filter(m => m.personId === p.id).sort((a, b) => b.date.localeCompare(a.date));
+  const seeCR = canSeeMeetings(p.id), writeCR = canWriteMeeting(p.id);
+  const history = seeCR ? db.meetings.filter(m => m.personId === p.id).sort((a, b) => b.date.localeCompare(a.date)) : [];
   const last = history[0];
   const s = statsFor(p.id);
   return pageHead('calcheck', 'Points hebdo', 'Préparation et comptes rendus des réunions individuelles') +
   `<div class="ptabs">${people.map(x => `<button class="ptab ${x.id === p.id ? 'on' : ''}" data-a="meetPerson" data-id="${x.id}">${avatar(x.id, 'sm')}${esc(x.name)}</button>`).join('')}</div>
   <section class="card"><div class="phead">${avatar(p.id, 'xl')}<div><div class="pc-n" style="font-size:18px">${esc(p.name)}</div><div class="pc-r">${p.role === 'stagiaire' ? 'Stagiaire · ' + esc(pName(p.attachedTo)) : 'Chargé(e) d’opérations'} · dernier point : ${last ? fmtD(last.date) : 'aucun'}</div></div>
     <div class="pc-stats"><div><b>${s.open}</b><span>ouverts</span></div><div class="${s.late ? 'late' : ''}"><b>${s.late}</b><span>retards</span></div><div class="${s.blocked ? 'block' : ''}"><b>${s.blocked}</b><span>bloqués</span></div><div class="${s.nodate ? 'warn' : ''}"><b>${s.nodate}</b><span>sans date</span></div></div>
-    <div class="ph-act">${isDO() ? btn('plus', 'Compte rendu', `data-a="newMeeting" data-id="${p.id}"`, 'primary') : ''}${btn('sheet', 'Excel', `data-a="exportPerson" data-id="${p.id}"`)}${ibtn('printer', 'Imprimer', 'data-a="print"', 'bordered')}</div></div></section>
+    <div class="ph-act">${writeCR ? btn('plus', 'Compte rendu', `data-a="newMeeting" data-id="${p.id}"`, 'primary') : ''}${canExportPerson(p.id) ? btn('sheet', 'Excel', `data-a="exportPerson" data-id="${p.id}"`) : ''}${ibtn('printer', 'Imprimer', 'data-a="print"', 'bordered')}</div></div></section>
   ${last && last.nextAgenda ? card({icon:'flag', title:`Ordre du jour prévu`, cls:'agenda', actions:`<span class="small muted">fixé le ${fmtD(last.date)}</span>`, body:`<ul class="tight">${lines(last.nextAgenda).map(l => `<li>${esc(l)}</li>`).join('')}</ul>`}) : ''}
-  ${card({icon:'msg', title:'Dernier point' + (last ? ' · ' + fmtD(last.date) : ''), body: last ? meetingBody(last, true) : emptyState('msg', 'Aucun point enregistré.', true)})}
+  ${seeCR ? card({icon:'msg', title:'Dernier point' + (last ? ' · ' + fmtD(last.date) : ''), body: last ? meetingBody(last, true) : emptyState('msg', 'Aucun point enregistré.', true)}) : ''}
   <div class="grid cols2">
     ${card({icon:'alert', title:'En retard', count:late.length, body:itemsTable(late, {showOwner:false, empty:'Aucun retard.'})})}
     ${card({icon:'block', title:'Bloqués', count:blocked.length, body:itemsTable(blocked, {showOwner:false, empty:'Aucun blocage.'})})}
@@ -35,7 +36,7 @@ function viewMeet(){
   ${ops.length ? card({icon:'map', title:'Opérations dont ' + esc(p.name) + ' est référent', count:ops.length, body:`<div class="ocards">${ops.map(opCard).join('')}</div>`}) : ''}
   ${susp.length ? card({icon:'pause', title:'Suspendus', count:susp.length, body:itemsTable(susp, {showOwner:false})}) : ''}
   ${stag.length ? card({icon:'users', title:'Stagiaires rattachés', body:`<div class="pcards">${stag.map(p => personCard(p)).join('')}</div>`}) : ''}
-  ${card({icon:'book', title:'Historique des comptes rendus', count:history.length, actions: isDO() ? btn('plus', 'Nouveau', `data-a="newMeeting" data-id="${p.id}"`, 'sm') : '', body: history.length ? `<div class="timeline">${history.map(m => `<div class="cr"><div class="d">${fmtD(m.date)}<span class="grow"></span>${isDO() ? ibtn('pencil', 'Modifier', `data-a="editMeeting" data-id="${m.id}"`) + ibtn('trash', 'Supprimer', `data-a="delMeeting" data-id="${m.id}"`, 'danger') : ''}</div>${meetingBody(m)}</div>`).join('')}</div>` : emptyState('book', 'Aucun compte rendu.', true)})}`;
+  ${seeCR ? card({icon:'book', title:'Historique des comptes rendus', count:history.length, actions: writeCR ? btn('plus', 'Nouveau', `data-a="newMeeting" data-id="${p.id}"`, 'sm') : '', body: history.length ? `<div class="timeline">${history.map(m => `<div class="cr"><div class="d">${fmtD(m.date)}${!isDO() && m.createdBy !== currentUser() ? '<span class="small muted">rédigé par le directeur opérationnel</span>' : ''}${isDO() && m.createdBy && m.createdBy !== ME ? `<span class="small muted">rédigé par ${esc(pName(m.createdBy))}</span>` : ''}<span class="grow"></span>${canChangeMeeting(m) ? ibtn('pencil', 'Modifier', `data-a="editMeeting" data-id="${m.id}"`) + ibtn('trash', 'Supprimer', `data-a="delMeeting" data-id="${m.id}"`, 'danger') : ''}</div>${meetingBody(m)}</div>`).join('')}</div>` : emptyState('book', 'Aucun compte rendu.', true)}) : ''}`;
 }
 function meetingBody(m, hideAgenda){
   const L = (icon, t) => `<div class="lab">${ic(icon)}${t}</div>`;

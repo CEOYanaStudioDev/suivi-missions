@@ -71,16 +71,23 @@ Plusieurs personnes ouvrent le même fichier JSON sur le réseau.
 - Une suppression laisse une trace dans `db.deleted`, gardée 90 jours, pour qu'elle se propage aux autres postes.
 - `pollFile()` relit le fichier toutes les 30 secondes.
 
+Tout ce qui doit être partagé doit se trouver dans une entité que `flatten()` connaît : `mergeDb()` reconstruit le fichier à partir d'elles et perd le reste. C'est pour ça que les autorisations et le code du DO sont dans `settings`, et le code d'une personne dans sa fiche.
+
 Limites connues : deux modifications de la même entité dans la même demi-minute, la dernière gagne. Un fichier remplacé à la main peut faire réapparaître des éléments supprimés.
 
 ## Rôles
 
-L'utilisateur choisit son nom au premier lancement, sans mot de passe. Les droits sont appliqués par l'interface : ils évitent les erreurs, ils ne protègent pas contre une modification directe du fichier. Ne présente jamais ce contrôle comme une sécurité.
+L'utilisateur choisit son nom au premier lancement. Chaque profil peut avoir un code d'accès, demandé une fois par poste. Les droits et les codes sont appliqués par l'interface : ils évitent les erreurs, ils ne protègent pas contre une modification directe du fichier. Ne présente jamais ce contrôle comme une sécurité.
 
-- **Directeur opérationnel** : tout.
-- **Chargé d'opérations ou stagiaire** : crée et modifie missions, tâches et faits du journal. Supprime seulement ce qu'il a créé. Lit ses propres comptes rendus. N'a accès ni aux opérations, ni à l'équipe, ni aux paramètres, ni à l'export global.
+- **Directeur opérationnel** : tout, quels que soient les réglages.
+- **Chargé d'opérations, stagiaire** : droits réglés par le DO dans Paramètres, une grille par rôle (`settings.permissions`). Les réglages par défaut reproduisent la version 4.1 : le chargé crée et modifie missions, tâches, tâches ponctuelles et faits du journal, supprime ce qu'il a créé, lit ses comptes rendus, n'a ni l'export global ni la main sur les opérations. Le stagiaire a les mêmes droits, sans suppression ni export.
+- L'équipe et les paramètres restent réservés au DO.
 
-La liste des actions réservées est `DO_ONLY` dans `events.js`. Une grille d'autorisations réglable par le DO est prévue (voir `ROADMAP.md`).
+Tous les contrôles passent par `user.js` : `canCreate()`, `canEdit()`, `canRemove()`, `canSeeMeetings()`, `canWriteMeeting()`, `canExportPerson()`, `canExportGlobal()`. Une vue masque le bouton, `events.js` refuse l'action, le formulaire revérifie à l'enregistrement. Les actions réservées au DO quels que soient les réglages sont dans `DO_ONLY` (`events.js`).
+
+Niveau « les siennes » : opérations dont la personne est référente et leur contenu, missions et tâches dont elle est responsable. Pour un stagiaire, s'y ajoutent les opérations de son référent. Pour les tâches ponctuelles et le journal, ce qu'elle a créé compte aussi. Hors de ses opérations, elle crée seulement à son nom.
+
+Un poste où personne n'a choisi son nom n'a aucun droit, sauf à la toute première installation (aucune personne, aucun code), pour que le DO puisse préparer l'outil.
 
 ## Charte graphique
 

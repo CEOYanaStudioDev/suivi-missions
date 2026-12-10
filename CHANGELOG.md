@@ -1,5 +1,17 @@
 # Historique des versions
 
+## 4.2.0 (08/12/2026)
+
+Tous les postes doivent passer à cette version en même temps. Une version 4.1 ouverte sur le même fichier ignore les autorisations et les codes, sans rien signaler.
+
+- Autorisations réglables par le directeur opérationnel dans Paramètres, une grille par rôle : créer, modifier, supprimer, pour les opérations, missions, tâches, tâches ponctuelles et faits du journal. Réglages complémentaires : suppression limitée à ce qu'on a créé, accès aux comptes rendus, exports. Les réglages par défaut reproduisent la version 4.1, sauf pour les stagiaires, qui n'ont plus ni suppression ni export individuel.
+- Un chargé peut être autorisé à rédiger les comptes rendus de ses propres points.
+- Code d'accès par personne, demandé une fois sur chaque poste. Code de secours pour le directeur opérationnel. Le directeur opérationnel efface depuis l'écran Équipe le code d'un chargé qui l'a oublié.
+- Le choix « Mes éléments » ou « Toute l'équipe » existe aussi sur les écrans En attente, Opérations et Tâches ponctuelles, et il est mémorisé sur le poste. Par défaut, tout le monde voit toute l'équipe. Avant, un chargé voyait seulement ses éléments sur le tableau de bord.
+- Correction : un poste où personne n'avait encore choisi son nom avait les droits du directeur opérationnel, Paramètres compris.
+- Correction : sur un navigateur sans accès direct aux fichiers, « Ouvrir un fichier » permettait à un chargé d'importer une sauvegarde, action réservée au directeur opérationnel.
+- Ajout d'un `.gitignore` qui écarte les fichiers de données du dépôt.
+
 ## 4.1.0 (26/11/2026)
 
 Première version issue du dépôt. Code découpé en fichiers, build et tests automatiques.

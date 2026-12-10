@@ -39,6 +39,7 @@ Renseignés à partir de la version 4, au fil des créations et des modification
 | `role` | `charge` ou `stagiaire` |
 | `attachedTo` | pour un stagiaire : identifiant du chargé référent, ou `DO` |
 | `active` | `false` pour une personne archivée |
+| `code` | facultatif, depuis la 4.2 : `{ salt, hash }`, empreinte PBKDF2 (SHA-256, 100 000 itérations) du code d'accès. Le code lui-même n'est jamais enregistré. |
 
 Le directeur opérationnel n'est pas dans la liste. Il est désigné partout par la valeur `DO`.
 
@@ -100,12 +101,34 @@ Une tâche dont la mission est suspendue est traitée comme suspendue.
 | `datePrefix` | préfixe des fichiers exportés. Codes `aaaa`, `aa`, `mm`, `jj`. |
 | `showProgress`, `showBudget`, `budgetInIndividual` | affichage de l'avancement et des budgets |
 | `types`, `phases`, `categories`, `interlocutors` | listes de valeurs proposées à la saisie |
+| `permissions` | depuis la 4.2 : autorisations par rôle, voir ci-dessous |
+| `doCode` | depuis la 4.2 : `null`, ou `{ salt, hash, rsalt, rhash }`, empreintes du code d'accès du DO et de son code de secours |
+
+## Autorisations
+
+`settings.permissions` contient une entrée par rôle, `charge` et `stagiaire`, de même forme :
+
+```
+{
+  grid: { op, mission, task, adhoc, journal : { create, edit, delete } },
+  deleteOnlyCreated,   // suppression limitée à ce que la personne a créé
+  meetings,            // 'none', 'read' ou 'write' : comptes rendus de ses propres points
+  exportPerson,        // export Excel individuel
+  exportGlobal         // export global de l'équipe
+}
+```
+
+Chaque case de la grille vaut `none` (non), `own` (les siennes) ou `all` (toutes). Un fichier sans ce bloc, ou avec un bloc incomplet, est complété par `normalizePermissions()` avec les valeurs par défaut, qui reproduisent les droits de la version 4.1. Une valeur inconnue est remplacée par la valeur par défaut.
+
+Le directeur opérationnel n'a pas d'entrée : il a tous les droits.
 
 ## Ce qui est stocké sur le poste
 
 Dans le navigateur de chaque poste, hors du fichier partagé :
 - une copie de secours des données (`localStorage`, clé `suiviDO_donnees`) ;
 - le nom de l'utilisateur choisi (`localStorage`, clé `suiviDO_utilisateur`) ;
+- l'empreinte des codes déjà saisis sur ce poste, par profil (`localStorage`, clé `suiviDO_acces`). Si le code change, il est redemandé ;
+- le choix « Mes éléments » ou « Toute l'équipe », par profil (`localStorage`, clé `suiviDO_vue`) ;
 - la référence du fichier de données ouvert (`IndexedDB`, base `suiviDO`).
 
 ## Données personnelles

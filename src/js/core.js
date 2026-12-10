@@ -32,13 +32,47 @@ function defaultDb(){
       categories: ['Études','Travaux','Foncier et commercialisation','Financement','Gouvernance et concertation','Autre'],
       interlocutors: ['DO','DG','DA','DF','DGTM','MOE','Commune','Prestataire','Prospect'],
       types: ['ZAC','OIN','Étude pré-opérationnelle','Autre'],
-      phases: ['Études préalables','Montage','Réalisation','Clôture']
+      phases: ['Études préalables','Montage','Réalisation','Clôture'],
+      permissions: defaultPermissions(),
+      doCode: null
     },
     people: [],
     operations: [],
     adhoc: [],
     meetings: []
   };
+}
+/* Autorisations réglables par le directeur opérationnel, par rôle.
+   Niveaux : 'none' (non), 'own' (les siennes), 'all' (toutes). Le DO a toujours tous les droits. */
+const PERM_KINDS = [['op','Opérations'],['mission','Missions'],['task','Tâches des missions'],['adhoc','Tâches ponctuelles'],['journal','Faits du journal']];
+const PERM_ACTIONS = [['create','Créer'],['edit','Modifier'],['delete','Supprimer']];
+const PERM_LEVELS = ['none','own','all'];
+const MEET_LEVELS = ['none','read','write'];
+function defaultPermissions(){
+  const grid = (op, rest, del) => Object.fromEntries(PERM_KINDS.map(([k]) => [k, k === 'op' ? {create: op, edit: op, delete: op} : {create: rest, edit: rest, delete: del}]));
+  return {
+    charge: {grid: grid('none', 'all', 'all'), deleteOnlyCreated: true, meetings: 'read', exportPerson: true, exportGlobal: false},
+    stagiaire: {grid: grid('none', 'all', 'none'), deleteOnlyCreated: true, meetings: 'read', exportPerson: false, exportGlobal: false}
+  };
+}
+// Complète des autorisations absentes ou partielles (fichiers antérieurs à la 4.2) avec les valeurs par défaut,
+// qui reproduisent les droits de la version 4.1.
+function normalizePermissions(p){
+  const def = defaultPermissions(), out = {};
+  p = p && typeof p === 'object' ? p : {};
+  for(const role of Object.keys(def)){
+    const src = p[role] && typeof p[role] === 'object' ? p[role] : {}, d = def[role];
+    const grid = {};
+    for(const [k] of PERM_KINDS){ grid[k] = {}; for(const [a] of PERM_ACTIONS){ const v = src.grid && src.grid[k] && src.grid[k][a]; grid[k][a] = PERM_LEVELS.includes(v) ? v : d.grid[k][a]; } }
+    out[role] = {
+      grid,
+      deleteOnlyCreated: typeof src.deleteOnlyCreated === 'boolean' ? src.deleteOnlyCreated : d.deleteOnlyCreated,
+      meetings: MEET_LEVELS.includes(src.meetings) ? src.meetings : d.meetings,
+      exportPerson: typeof src.exportPerson === 'boolean' ? src.exportPerson : d.exportPerson,
+      exportGlobal: typeof src.exportGlobal === 'boolean' ? src.exportGlobal : d.exportGlobal
+    };
+  }
+  return out;
 }
 function createdFromId(id){
   const t = parseInt(String(id || '').slice(0, -5), 36);
@@ -52,6 +86,8 @@ function normalize(d){
   const base = defaultDb();
   d = d && typeof d === 'object' ? d : {};
   d.settings = Object.assign({}, base.settings, d.settings || {});
+  d.settings.permissions = normalizePermissions(d.settings.permissions);
+  if(!d.settings.doCode || typeof d.settings.doCode !== 'object' || !d.settings.doCode.hash) d.settings.doCode = null;
   for(const k of ['people','operations','adhoc','meetings']) if(!Array.isArray(d[k])) d[k] = k === 'people' ? base.people : [];
   for(const op of d.operations){ op.missions = op.missions || []; for(const m of op.missions){ m.tasks = m.tasks || []; m.journal = m.journal || []; } }
   for(const m of d.meetings) m.linkedItems = m.linkedItems || [];

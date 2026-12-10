@@ -15,16 +15,20 @@ L'équipe de Frantz teste la version 4 sur le réseau. Cette étape corrige ce q
 - Rubrique « sans échéance » en gris neutre. Frantz a précisé que l'absence de date est normale tant qu'aucun objectif n'est fixé.
 - Échéance indicative au mois ou au trimestre, pour les tâches dont on connaît seulement l'horizon.
 
-## Étape 2 : autorisations réglables
+## Étape 2 : autorisations réglables (livrée en 4.2.0)
 
-Demandé par Frantz. Un tableau dans Paramètres, visible du seul directeur opérationnel.
+Un tableau dans Paramètres, visible du seul directeur opérationnel. Décisions prises avec Frantz le 08/12/2026 :
 
-- Lignes : opérations, missions, tâches des missions, tâches ponctuelles, faits du journal.
-- Colonnes : créer, modifier, supprimer. Trois niveaux : non, sur ses propres opérations, tout.
-- Réglages complémentaires à confirmer : suppression limitée à ce qu'on a créé, visibilité des comptes rendus, visibilité de toute l'équipe ou de ses seules opérations, accès à l'export global, droits réduits pour les stagiaires.
-- Code d'accès au profil de directeur opérationnel, pour éviter les connexions par erreur. Prévoir sa réinitialisation.
+- Une grille par rôle (chargé, stagiaire), pas de réglage par personne.
+- Lignes : opérations, missions, tâches des missions, tâches ponctuelles, faits du journal. Colonnes : créer, modifier, supprimer. Niveaux : non, les siennes, toutes.
+- « Les siennes » : opérations dont on est référent, plus les missions et tâches dont on est responsable. Tâches ponctuelles : celles dont on est responsable ou qu'on a créées. Pour un stagiaire, ses opérations sont aussi celles de son chargé référent.
+- Option « suppression limitée à ce qu'on a créé », cochée par défaut.
+- Comptes rendus : aucun accès, lecture des siens, ou lecture et rédaction des siens. Le DO lit et modifie tout. Un chargé ne modifie pas un compte rendu rédigé par le DO.
+- Pas de masquage imposé des opérations des collègues : un chargé peut en remplacer un autre. Chacun peut choisir « Mes éléments », mémorisé sur son poste.
+- Stagiaires par défaut : droits des chargés, sans suppression ni export.
+- Un code d'accès par personne, demandé une fois par poste. Code de secours pour le DO, affiché une fois. Le DO efface le code d'un chargé qui l'a oublié, il ne détient pas leurs codes.
 
-À dire clairement dans l'interface : tant que les données sont dans un fichier partagé, ces réglages cadrent l'usage et ne constituent pas une sécurité.
+Reste ouvert : aucun contrôle ne vérifie que tous les postes ont la même version. Un poste resté en 4.1 ignore les réglages et les codes. L'enregistrement de la version dans le fichier (étape 1) le permettrait.
 
 ## Étape 3 : plusieurs équipes
 
@@ -66,5 +70,5 @@ Préparer le passage à un serveur sans réécrire l'interface.
 ## Idées écartées
 
 - Hébergement sur un serveur personnel : écarté pour des raisons de confidentialité et de conformité.
-- Mot de passe par utilisateur dans la version fichier : il ne protégerait rien, le fichier restant lisible et modifiable hors de l'outil.
+- Mot de passe par utilisateur dans la version fichier, présenté comme une protection : il ne protégerait rien, le fichier restant lisible et modifiable hors de l'outil. Revu le 08/12/2026 : Frantz a retenu un code d'accès par personne, avec un autre but, éviter qu'un collègue travaille sous le mauvais nom. L'interface dit que ce n'est pas une sécurité.
 - Microsoft Lists comme outil principal : écarté par Frantz, qui préfère l'interface sur mesure. Reste une piste de stockage pour l'étape 4.

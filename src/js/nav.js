@@ -20,13 +20,19 @@ function renderTop(){
   <span class="grow"></span>
   ${btn('printer', '', 'data-a="print" title="Imprimer la page"', 'ghost')}
   <div class="newmenu">${btn('plus', 'Nouveau', 'data-a="toggleNew" aria-haspopup="true"', 'primary')}
-    <div id="newmenu" class="dropdown hidden" role="menu">
-      ${isDO() ? `<div class="mi" data-a="newOp"><span class="mi-ic">${ic('map')}</span><div><b>Opération</b><span class="s">Nouvelle fiche opération</span></div></div>` : ''}
-      <div class="mi" data-a="quickMission"><span class="mi-ic">${ic('target')}</span><div><b>Mission</b><span class="s">Dans une opération existante</span></div></div>
-      <div class="mi" data-a="newAdhoc"><span class="mi-ic">${ic('listc')}</span><div><b>Tâche ponctuelle</b><span class="s">Hors opération</span></div></div>
-      ${isDO() ? `<div class="mi" data-a="quickMeeting"><span class="mi-ic">${ic('calcheck')}</span><div><b>Compte rendu</b><span class="s">Après un point individuel</span></div></div>
-      <div class="mi" data-a="newPerson"><span class="mi-ic">${ic('userplus')}</span><div><b>Personne</b><span class="s">Chargé(e) ou stagiaire</span></div></div>` : ''}
-    </div></div>`;
+    <div id="newmenu" class="dropdown hidden" role="menu"></div></div>`;
+  renderNewMenu();
+}
+// Menu « Nouveau » : recalculé à chaque rendu, les autorisations pouvant changer pendant la session.
+function renderNewMenu(){
+  const el = $('#newmenu'); if(!el) return;
+  const mi = (a, icon, t, s) => `<div class="mi" data-a="${a}"><span class="mi-ic">${ic(icon)}</span><div><b>${t}</b><span class="s">${s}</span></div></div>`;
+  const h = (canCreate('op') ? mi('newOp', 'map', 'Opération', 'Nouvelle fiche opération') : '')
+    + (canCreate('mission') ? mi('quickMission', 'target', 'Mission', 'Dans une opération existante') : '')
+    + (canCreate('adhoc') ? mi('newAdhoc', 'listc', 'Tâche ponctuelle', 'Hors opération') : '')
+    + (canWriteMeeting(currentUser() || ME) ? mi('quickMeeting', 'calcheck', 'Compte rendu', isDO() ? 'Après un point individuel' : 'De ton point individuel') : '')
+    + (isDO() ? mi('newPerson', 'userplus', 'Personne', 'Chargé(e) ou stagiaire') : '');
+  el.innerHTML = h || `<div class="empty sm"><span>Rien à créer avec ton profil.</span></div>`;
 }
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function highlight(t, q){ const n = norm(t), i = n.indexOf(q); if(i < 0) return esc(t); return esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length)); }
@@ -50,7 +56,7 @@ function closeDropdowns(){ $('#gresults')?.classList.add('hidden'); $('#newmenu'
 function go(r){ route = r; render(); window.scrollTo(0, 0); }
 function render(){
   if(route.view === 'settings' && !isDO()) route = {view: 'dash'};
-  renderBrand(); renderNav(); renderFileStatus();
+  renderBrand(); renderNav(); renderNewMenu(); renderFileStatus();
   const v = {dash: viewDash, wait: viewWait, ops: viewOps, op: viewOp, adhoc: viewAdhoc, meet: viewMeet, team: viewTeam, export: viewExport, settings: viewSettings}[route.view] || viewDash;
   let banner = '';
   if(!fileHandle && route.view !== 'settings'){
@@ -58,5 +64,8 @@ function render(){
       ? `<div class="banner">${ic('refresh')}<span class="bt">Ton fichier de données <b>${esc(pendingHandle.name)}</b> doit être reconnecté (Edge le demande à chaque ouverture).</span>${btn('refresh', 'Reconnecter', 'data-a="reconnect"', 'primary')}</div>`
       : `<div class="banner">${ic('alert')}<span class="bt">${isDO() ? 'Les données ne sont gardées que dans le navigateur. Enregistre-les dans un fichier sur ton disque ou le réseau partagé pour ne rien perdre.' : 'Ouvre le fichier de données partagé sur le réseau pour travailler avec l\u2019équipe. Tant qu\u2019il n\u2019est pas ouvert, tes modifications restent sur ce poste.'}</span>${fsSupported ? (isDO() ? btn('save', 'Créer le fichier de données', 'data-a="newFile"', 'primary') + btn('folder', 'Ouvrir un fichier', 'data-a="openFile"') : btn('folder', 'Ouvrir le fichier partagé', 'data-a="openFile"', 'primary')) : btn('download', 'Télécharger une sauvegarde', 'data-a="exportJson"')}</div>`;
   }
+  const u = currentUser();
+  if(u && !codeOf(u)) banner += `<div class="banner">${ic('lock')}<span class="bt">Choisis un code d\u2019accès pour ton profil. Il évite qu\u2019un collègue travaille sous ton nom par erreur. Il sera demandé une fois sur chaque poste.</span>${btn('lock', 'Choisir mon code', 'data-a="myCode"', 'primary')}</div>`;
   $('#view').innerHTML = banner + v();
+  if(storedUser() && !u) checkUser();
 }
